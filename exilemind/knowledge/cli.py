@@ -362,3 +362,6 @@ def register_knowledge_cli(subparsers: Any) -> None:
     p_diff.add_argument("--limit", type=int, default=50, help="Max diff entries to display")
     p_diff.add_argument("--json", action="store_true", help="Emit JSON output")
     p_diff.set_defaults(func=_cmd_kb_diff)
+
+    from .e04b import register
+    register(kb_sub)

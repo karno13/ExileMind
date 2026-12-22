@@ -348,3 +348,57 @@ setInterval(() => {
   refresh()
   if (activeTab === 'kb') refreshKnowledge(false)
 }, 3000)
+
+function renderKnowledgeValue(value, label) {
+  const item = document.createElement('li')
+  if (value !== null && typeof value === 'object') {
+    const details = document.createElement('details')
+    const summary = document.createElement('summary')
+    summary.textContent = value.name || (Array.isArray(value) ? label + ' (' + value.length + ')' : label)
+    details.append(summary)
+    details.addEventListener('toggle', () => {
+      if (!details.open || details.children.length > 1) return
+      const children = document.createElement('ul')
+      for (const [key, child] of Object.entries(value)) children.append(renderKnowledgeValue(child, key))
+      details.append(children)
+    })
+    item.append(details)
+  } else {
+    item.textContent = label + ' · ' + (value ?? 'unknown')
+    if (typeof value === 'string' && ['from', 'to', 'entity_id'].includes(label) &&
+        value.includes(':') && !/^(stat|tag|skill_type|mod_flag|keyword_flag|unique_gem_family):/.test(value)) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.textContent = 'Otwórz encję'
+      button.addEventListener('click', () => loadKnowledgeEntity(value))
+      item.append(' ', button)
+    }
+  }
+  return item
+}
+
+$('kb-explore').addEventListener('submit', async event => {
+  event.preventDefault()
+  const form = event.currentTarget
+  const output = $('kb-explore-results')
+  const query = new URLSearchParams({
+    view: $('kb-explore-view').value,
+    subject: $('kb-explore-subject').value.trim(),
+    target: $('kb-explore-target').value.trim()
+  })
+  const button = form.querySelector('button')
+  button.disabled = true
+  output.textContent = 'Odczyt bazy wiedzy…'
+  try {
+    const response = await fetch('/knowledge/explore?' + query)
+    const result = await response.json()
+    if (!response.ok) throw new Error(result.message || 'Nie udało się odczytać danych.')
+    const list = document.createElement('ul')
+    for (const [key, value] of Object.entries(result)) list.append(renderKnowledgeValue(value, key))
+    output.replaceChildren(list)
+  } catch (error) {
+    output.textContent = error.message
+  } finally {
+    button.disabled = false
+  }
+})

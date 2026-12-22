@@ -99,6 +99,7 @@ def _extract_mod_relations(
                     evidence_source=f"{evidence_prefix}#ModParser",
                     details={
                         "mod_type": pm.get("type"),
+                        "tags": pm.get("tags") or [],
                         "value": pm.get("value"),
                         "flags": pm.get("flags") or [],
                         "keyword_flags": pm.get("keyword_flags") or [],
@@ -125,7 +126,7 @@ def _extract_mod_relations(
                             origin_kind="direct",
                             confidence=1.0,
                             evidence_source=f"{evidence_prefix}#ModTag:{ttype}",
-                            details={"tag_type": ttype, "var": vname, "negated": bool(tag.get("neg"))},
+                            details={"tag_type": ttype, "var": vname, "negated": bool(tag.get("neg")), "tag": tag},
                         )
                     )
             elif ttype in ("PerStat", "PercentStat") and tag.get("stat"):
@@ -137,7 +138,7 @@ def _extract_mod_relations(
                         origin_kind="direct",
                         confidence=1.0,
                         evidence_source=f"{evidence_prefix}#ModTag:{ttype}",
-                        details={"tag_type": ttype, "stat": tag["stat"], "div": tag.get("div")},
+                        details={"tag_type": ttype, "stat": tag["stat"], "div": tag.get("div"), "tag": tag},
                     )
                 )
     return rels

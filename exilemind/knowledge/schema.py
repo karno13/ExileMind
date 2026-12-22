@@ -445,3 +445,18 @@ FTS5_MIGRATION = Migration(
     );
     """,
 )
+
+EXTERNAL_MIGRATION = Migration(4, "004_external_knowledge_snapshots", """
+CREATE TABLE external_snapshots (
+    id TEXT PRIMARY KEY, kind TEXT NOT NULL, source TEXT NOT NULL, version TEXT NOT NULL,
+    game_version TEXT NOT NULL, observed_utc TEXT NOT NULL, license TEXT NOT NULL,
+    raw_sha256 TEXT NOT NULL, imported_utc TEXT NOT NULL, rolled_back_utc TEXT,
+    UNIQUE(kind,source,version,game_version)
+);
+CREATE TABLE external_records (
+    snapshot_id TEXT NOT NULL REFERENCES external_snapshots(id),
+    record_key TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(snapshot_id,record_key)
+);
+CREATE INDEX idx_external_kind_patch ON external_snapshots(kind,game_version,source,observed_utc);
+CREATE INDEX idx_external_record_key ON external_records(record_key,snapshot_id);
+""")

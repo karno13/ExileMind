@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from exilemind.knowledge.schema import CATEGORY_BY_SLUG, CATEGORY_SPECS, FTS5_MIGRATION, MIGRATIONS
+from exilemind.knowledge.schema import CATEGORY_BY_SLUG, CATEGORY_SPECS, EXTERNAL_MIGRATION, FTS5_MIGRATION, MIGRATIONS
 from exilemind.paths import KNOWLEDGE_DB_PATH
 
 
@@ -158,6 +158,7 @@ class KnowledgeDatabase:
         if fts5_supported:
             all_migrations.append(FTS5_MIGRATION)
 
+        all_migrations.append(EXTERNAL_MIGRATION)
         newly_applied: list[int] = []
         for mig in all_migrations:
             if mig.version in applied:
@@ -170,6 +171,15 @@ class KnowledgeDatabase:
                 continue
             self._begin_immediate()
             try:
+                # Another writer may have applied the migration while we waited.
+                current = self.conn.execute(
+                    "SELECT checksum FROM schema_migrations WHERE version=?", (mig.version,)
+                ).fetchone()
+                if current is not None:
+                    if current["checksum"] != mig.checksum:
+                        raise RuntimeError(f"Schema migration v{mig.version} checksum mismatch")
+                    self.conn.execute("COMMIT")
+                    continue
                 for stmt in [s.strip() for s in mig.sql.split(";") if s.strip()]:
                     self.conn.execute(stmt)
                 self.conn.execute(
@@ -640,7 +650,19 @@ class KnowledgeDatabase:
                     if r.source_entity_id not in seen_ids:
                         continue
                     key = (r.source_entity_id, r.relation_type, r.target_ref, r.origin_kind)
-                    det_json = canonical_json(r.details)
+                    group = rels_by_source.setdefault(r.source_entity_id, {})
+                    previous = group.get(key)
+                    details = r.details
+                    if previous is not None and (json.loads(previous[7]) != r.details or previous[6] != r.evidence_source):
+                        previous_details = json.loads(previous[7])
+                        variants = previous_details.get("alternatives") or [
+                            {"details": previous_details, "source": previous[6]}
+                        ]
+                        candidate = {"details": r.details, "source": r.evidence_source}
+                        if candidate not in variants:
+                            variants.append(candidate)
+                        details = {"alternatives": sorted(variants, key=canonical_json)}
+                    det_json = canonical_json(details)
                     r_hash = compute_data_hash(
                         {
                             "s": r.source_entity_id,
@@ -648,11 +670,12 @@ class KnowledgeDatabase:
                             "r": r.target_ref,
                             "o": r.origin_kind,
                             "c": round(float(r.confidence), 4),
-                            "d": r.details,
+                            "d": details,
+                            "evidence": r.evidence_source,
                         }
                     )
                     safe_target_eid = r.target_entity_id if (r.target_entity_id and r.target_entity_id in seen_ids) else None
-                    rels_by_source.setdefault(r.source_entity_id, {})[key] = (
+                    group[key] = (
                         r.source_entity_id,
                         r.relation_type,
                         r.target_ref,
@@ -665,17 +688,17 @@ class KnowledgeDatabase:
                         snapshot_id,
                     )
 
-                existing_rel_counts: dict[str, int] = {}
+                existing_rel_hashes: dict[str, set[str]] = {}
                 seen_list = sorted(seen_ids)
                 for offset in range(0, len(seen_list), 500):
                     chunk = seen_list[offset : offset + 500]
                     ph = ",".join("?" for _ in chunk)
                     for rr in self.conn.execute(
-                        f"SELECT source_entity_id, COUNT(*) AS cnt FROM entity_relations "
-                        f"WHERE source_entity_id IN ({ph}) GROUP BY source_entity_id",
+                        f"SELECT source_entity_id, data_hash FROM entity_relations "
+                        f"WHERE source_entity_id IN ({ph})",
                         chunk,
                     ).fetchall():
-                        existing_rel_counts[str(rr["source_entity_id"])] = int(rr["cnt"])
+                        existing_rel_hashes.setdefault(rr["source_entity_id"], set()).add(rr["data_hash"])
 
                 # Determine which entities actually need relation rewrite
                 changed_entity_ids = {
@@ -701,7 +724,7 @@ class KnowledgeDatabase:
                     eid
                     for eid in seen_list
                     if eid in changed_entity_ids
-                    or existing_rel_counts.get(eid, 0) != len(rels_by_source.get(eid, {}))
+                    or existing_rel_hashes.get(eid, set()) != {row[8] for row in rels_by_source.get(eid, {}).values()}
                 ]
 
                 for offset in range(0, len(ids_to_sync_rels), 500):

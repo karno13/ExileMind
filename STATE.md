@@ -1,5 +1,14 @@
 # Stan prac | 0.1
 
+## 2026-12-22 • E04B | Import migawek offline i weryfikacja grafu
+
+- Zachowano zastane zmiany E04B. Migracja `v4` dodaje migawki JSON/CSV z wersją gry, pochodzeniem, historią, wykrywaniem sprzecznych wartości i wycofaniem. Dodano przykłady w `docs/E04B_SNAPSHOTS.md`.
+- Sprawdzono audyt braków, mechaniki, analizę grafu, mapowanie eksportu postaci i widoki HTTP. Poprawiono filtrowanie braków po statusie, odczyt alternatywnych wariantów relacji, komunikat dla uszkodzonego CSV i obsługę równoległej migracji.
+- Lokalna baza po imporcie PoB2 v0.27.0 ma 22 780 encji, 116 837 relacji i 4 122 oznaczone przypadki częściowego, nieprzetworzonego lub historycznego pokrycia. `knowledge validate` zaliczyło 8/8 kontroli. Publiczny fixture Fireball dał 18 dopasowań, 13 niejednoznacznych elementów i `CombinedDPS = 178,95` w symulacji PoB2.
+- Testy E04B zaliczyły 6/6 przypadków, w tym migrację v3, wszystkie polecenia E04B, błędny CSV, HTTP oraz testowe migawki wag, profili bossów i cen. Składnia `panel.js` przeszła `node --check`.
+- Pełny przebieg `.\.venv\Scripts\python.exe -m unittest -v`, uruchomiony przed rozszerzeniem testu CLI E04B, zaliczył 35/35 testów w 327,585 s. Po poprawkach i dodaniu testu CLI zaliczono osobno cały aktualny zestaw E04B (6/6).
+- E04B pozostaje otwarty. Lokalna baza migawek produkcyjnych jest pusta. Dokumentacja wskazuje źródła do weryfikacji. Następny krok to potwierdzenie pochodzenia i patcha pierwszej rzeczywistej migawki, a następnie import w PowerShell przez `.\.venv\Scripts\python.exe -m exilemind knowledge e04b snapshot-import local/affix_weights.json`.
+
 ## 2026-12-22 • Przygotowanie E04A do publikacji na main
 
 Commit obejmuje bazę wiedzy PoB2, CLI, panel, testy i dokumentację. Dane lokalne pozostają poza Git.

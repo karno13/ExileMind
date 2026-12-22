@@ -109,6 +109,26 @@
       </div>
     </div>
 
+    <details class="results">
+      <summary>Eksploracja wiedzy E04B</summary>
+      <form id="kb-explore" class="kb-filters">
+        <select id="kb-explore-view" aria-label="Widok wiedzy">
+          <option value="mechanics">Mechanics Explorer</option>
+          <option value="relationships">Relationship Explorer</option>
+          <option value="synergies">Synergy Finder</option>
+          <option value="loops">Pętle aktywacji</option>
+          <option value="quality">Knowledge Quality</option>
+          <option value="missing">Missing Knowledge</option>
+          <option value="sources">Source Management</option>
+        </select>
+        <input id="kb-explore-subject" aria-label="Encja lub filtr" placeholder="Nazwa, ID lub filtr">
+        <input id="kb-explore-target" aria-label="Opcjonalny cel" placeholder="Cel lub wersja gry">
+        <button type="submit">Pokaż</button>
+      </form>
+      <div id="kb-explore-results" class="scroll" aria-live="polite"></div>
+      <small>Import i wycofanie lokalnych źródeł są dostępne przez CLI knowledge e04b.</small>
+    </details>
+
     <div class="kb-two-col">
       <div class="results">
         <div class="bar"><strong>Kategorie wiedzy (kliknij, aby filtrować)</strong><span id="kb-db-size" class="muted"></span></div>

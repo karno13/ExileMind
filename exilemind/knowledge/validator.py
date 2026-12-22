@@ -10,7 +10,7 @@ from typing import Any
 from exilemind.gems import GemCatalog
 from exilemind.knowledge.db import KnowledgeDatabase
 from exilemind.knowledge.inventory import detect_pob2_versions, scan_knowledge_source_files
-from exilemind.knowledge.schema import CATEGORY_SPECS, FTS5_MIGRATION, MIGRATIONS
+from exilemind.knowledge.schema import CATEGORY_SPECS, EXTERNAL_MIGRATION, FTS5_MIGRATION, MIGRATIONS
 from exilemind.paths import KNOWLEDGE_DB_PATH, POB2_ROOT
 
 BENCHMARK_QUERIES: tuple[str, ...] = (
@@ -48,7 +48,7 @@ def validate_knowledge_db(
     with KnowledgeDatabase(db_path=db_path, readonly=True) as db:
         # 1. Migrations & checksum verification
         applied = db.get_applied_migrations()
-        expected_migs = list(MIGRATIONS) + ([FTS5_MIGRATION] if db.fts5_enabled else [])
+        expected_migs = [*MIGRATIONS, EXTERNAL_MIGRATION] + ([FTS5_MIGRATION] if db.fts5_enabled else [])
         mig_map = {int(m["version"]): str(m["checksum"]) for m in applied}
         mig_ok = len(applied) == len(expected_migs) and all(
             mig_map.get(em.version) == em.checksum for em in expected_migs

@@ -56,7 +56,7 @@ class KnowledgeBaseE04ATests(unittest.TestCase):
                 migs = db.get_applied_migrations()
                 self.assertGreaterEqual(len(migs), 2)
                 if db.fts5_enabled:
-                    self.assertEqual([m["version"] for m in migs], [1, 2, 3])
+                    self.assertEqual([m["version"] for m in migs], [1, 2, 3, 4])
                 # Re-running apply_migrations is a no-op
                 self.assertEqual(db.apply_migrations(), [])
 

@@ -243,6 +243,13 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError:
                 lim = 30
             return self.reply(controller.knowledge_search(query=q, category=cat, limit=lim))
+        if route == "/knowledge/explore":
+            from .knowledge.e04b import explore
+
+            view, subject, target = ((qs.get(key) or [""])[0] for key in ("view", "subject", "target"))
+            with KnowledgeDatabase(controller.knowledge_db_path, readonly=True) as db:
+                return self.reply(explore(db, view, subject, target))
+
         if route == "/knowledge/entity":
             eid = (qs.get("id") or [""])[0]
             detail = controller.knowledge_entity(eid)
