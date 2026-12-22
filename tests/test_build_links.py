@@ -21,6 +21,11 @@ class BuildLinks(unittest.TestCase):
             client.assert_called_with(host, timeout=10)
             self.assertEqual(client.return_value.request.call_args.args, ("GET", path))
 
+    def test_character_profile_guidance(self, client):
+        with self.assertRaisesRegex(ValueError, "profilu poe.ninja.*kod PoB2"):
+            load_import_payload("https://poe.ninja/poe2/profile/User-1234/league/character/Bow")
+        client.assert_not_called()
+
     def test_invalid_links(self, client):
         for url in ("http://pobb.in/x", "https://pobb.in.evil/x", "https://pobb.in/../x",
                     "https://poe.ninja/poe2/builds/league/character/user/name"):

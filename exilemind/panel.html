@@ -24,7 +24,11 @@
         <button data-char="version">Dodaj wersję do wybranej</button>
       </div>
       <textarea id="char-source" rows="3" placeholder="Wklej link do buildu, kod PoB2 lub upuść tu XML do 8 MiB"></textarea>
-      <small>Linki do buildów PoB2 z pobb.in, poe.ninja i poe2db.tw wymagają internetu. Profile graczy nie są obsługiwane.</small>
+      <small>Linki do buildów PoB2 z pobb.in, poe.ninja i poe2db.tw wymagają internetu. Z profilu poe.ninja skopiuj kod PoB2, jeśli jest dostępny.</small>
+      <div id="char-profile" hidden>
+        <a target="_blank" rel="noopener noreferrer">Otwórz profil poe.ninja ↗</a>
+        i zastąp adres kodem eksportu Path of Building lub wybierz XML z PoB2.
+      </div>
       <div id="char-detail" hidden>
         <div class="chip-row">
           <select id="char-list" aria-label="Postać"></select>

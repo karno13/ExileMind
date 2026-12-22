@@ -2,7 +2,7 @@
 
 ## Panel PoB2
 
-W zakładce [My Characters](docs/E05A.md) wybierz XML lub wklej kod PoB2 albo publiczny link do buildu. Kliknij **Importuj postać** lub **Dodaj wersję do wybranej**. Obsługiwane formaty to `https://pobb.in/ID`, `https://poe.ninja/poe2/pob/ID` i `https://poe2db.tw/pob/ID`. Wklej adres bez parametrów. Import linku wymaga internetu. Adres profilu gracza nie wystarczy. Zapisana wersja działa lokalnie i nie aktualizuje się automatycznie.
+W zakładce [My Characters](docs/E05A.md) wybierz XML lub wklej kod PoB2 albo publiczny link do buildu. Kliknij **Importuj postać** lub **Dodaj wersję do wybranej**. Obsługiwane formaty to `https://pobb.in/ID`, `https://poe.ninja/poe2/pob/ID` i `https://poe2db.tw/pob/ID`. Wklej adres bez parametrów. Import linku wymaga internetu. Po wklejeniu adresu profilu poe.ninja otwórz go z panelu. Jeśli postać ma eksport Path of Building, zastąp adres kodem PoB2. Zapisana wersja działa lokalnie i nie aktualizuje się automatycznie.
 
 Otwórz `start_panel.cmd` lub uruchom w PowerShell z katalogu projektu
 

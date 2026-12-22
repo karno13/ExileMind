@@ -137,6 +137,7 @@ async function characterAction(action) {
       if (payload.source) {
         fileXML = undefined
         char('file').value = char('source').value = char('name').value = ''
+        updateProfileHint()
       }
     }
     char('status').textContent = ''
@@ -152,6 +153,7 @@ async function readCharacter(file) {
   char('controls').disabled = true
   fileXML = undefined
   char('source').value = ''
+  updateProfileHint()
   try {
     if (file.size > 8388608) throw Error('Limit XML wynosi 8 MiB.')
     fileXML = new TextDecoder('utf-8', {fatal:true, ignoreBOM:true}).decode(await file.arrayBuffer())
@@ -162,7 +164,20 @@ async function readCharacter(file) {
     char('controls').disabled = false
   }
 }
-char('source').oninput = () => { fileXML = undefined; char('file').value = char('status').textContent = '' }
+function updateProfileHint() {
+  const url = char('source').value.trim()
+  const hint = char('profile')
+  hint.hidden = !url.startsWith('https://poe.ninja/poe2/profile/')
+  const link = hint.querySelector('a')
+  if (hint.hidden) link.removeAttribute('href')
+  else link.href = url
+}
+
+char('source').oninput = () => {
+  fileXML = undefined
+  char('file').value = char('status').textContent = ''
+  updateProfileHint()
+}
 char('file').onchange = e => readCharacter(e.target.files[0])
 char('controls').ondragover = e => e.preventDefault()
 char('controls').ondrop = e => { e.preventDefault(); readCharacter(e.dataTransfer.files[0]) }

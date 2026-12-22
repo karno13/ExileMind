@@ -1,5 +1,9 @@
 # Stan prac | 0.1
 
+## 2026-12-22 • Profil poe.ninja
+
+Panel rozpoznaje adres profilu i pokazuje odnośnik oraz instrukcję importu kodu PoB2 lub XML. Pobranie profilu wymagało weryfikacji Cloudflare. Automatyczny import profilu pozostaje niedostępny. Przeszło 12 testów importu i panelu oraz kontrola składni JS. Następny krok to uruchomienie `.\start_panel.cmd` i wklejenie kodu PoB2.
+
 ## 2026-12-22 • Import linków PoB2
 
 My Characters przyjmuje publiczny link do buildu przy imporcie postaci i dodawaniu wersji. Pobieranie HTTPS ograniczono do pobb.in, poe.ninja i poe2db.tw bez przekierowań, do 2 MiB kodu. Profile graczy i automatyczna synchronizacja pozostają poza zakresem.

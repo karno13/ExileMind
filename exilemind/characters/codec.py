@@ -112,8 +112,11 @@ def _download_build(url: str) -> str:
         if match:
             break
     else:
-        raise ValueError("Wklej link HTTPS do buildu PoB2 z pobb.in, poe.ninja lub poe2db.tw. "
-                         "Link do profilu gracza nie jest obsługiwany.")
+        if url.startswith("https://poe.ninja/poe2/profile/"):
+            raise ValueError("To link do profilu poe.ninja. Jeśli na stronie postaci jest eksport "
+                             "Path of Building, wklej kod PoB2 zamiast adresu. Możesz też wybrać XML z PoB2.")
+        raise ValueError("Wklej link HTTPS do buildu PoB2 z pobb.in, poe.ninja lub poe2db.tw.")
+
 
     conn = HTTPSConnection(host, timeout=10)
     try:
