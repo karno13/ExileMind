@@ -124,3 +124,9 @@ Dopisz datę, etap, środowisko, polecenia, wyniki, ścieżki dowodów, otwarte 
   - `.\.venv\Scripts\python.exe -m unittest -v` → **`Ran 30 tests in 170.196s — OK`**.
 - **Ograniczenia:** Dane odzwierciedlają wyłącznie lokalny `PoB2 v0.27.0` (`poe2_pob_target_0_1_tree_1_0`, brak potwierdzonego numeru patcha klienta GGG, `11` pustych plików-placeholderów unikatów/modyfikatorów w upstreamie, częściowe pokrycie `SkillStatMap`/`ModParser` dla części nowych mechanik PoE2, pozostałości PoE1 w `Bosses.lua`/`Pantheons.lua`, brak cen rynkowych i liczbowych wag losowania afiksów).
 - **Następne polecenie:** `.\.venv\Scripts\python.exe -m exilemind knowledge status` (lub uruchomienie panelu z zakładką Knowledge Base: `.\.venv\Scripts\python.exe -m exilemind.panel`).
+
+
+## 2026-12-22 • Publikacja zasad synchronizacji
+
+Dodano w AGENTS.md obowiązkową aktualizację przed pracą oraz commit i publikację po każdym zadaniu. Commit zasad: 891157f8e1b81e31c20c314dec535cbc4192ceae. Publikacja przez konektor GitHub, ponieważ lokalny git clone nie mógł połączyć się z github.com:443. Obecny katalog nadal nie ma .git; zgodność całego katalogu z repozytorium pozostaje niezweryfikowana. Kontrole obejmują odczyt dokumentacji z GitHuba; kod aplikacji bez zmian, testów aplikacji nie uruchamiano.
+Następny krok w PowerShell po przywróceniu dostępu sieciowego: `git clone https://github.com/karno13/ExileMind.git ..\ExileMind-checkout`, następnie porównanie lokalnych plików z checkoutem przed przeniesieniem zmian.
