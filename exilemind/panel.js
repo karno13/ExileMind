@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id)
 const optSearch = $('opt-search')
 const actions = ['run', 'stop', 'resume', 'report']
-const number = n => n == null ? 'unknown' : n.toLocaleString('pl-PL', { maximumFractionDigits: 2 })
+const number = n => n == null ? '—' : n.toLocaleString('pl-PL', { maximumFractionDigits: 2 })
 const clock = n => [Math.floor(n / 3600), Math.floor(n / 60) % 60, Math.floor(n) % 60]
   .map(x => String(x).padStart(2, '0')).join(':')
 
@@ -16,6 +16,8 @@ let lastKbSnapshotKey = null
 
 function switchTab(tab) {
   activeTab = tab
+  for (const button of document.querySelectorAll('.tab'))
+    button.setAttribute('aria-pressed', String(button.id === 'tab-' + tab))
   $('view-characters').hidden = tab !== 'characters'
   $('tab-characters').classList.toggle('active', tab === 'characters')
   if (tab === 'characters') characterAction('list')
@@ -78,13 +80,14 @@ function showOptimization(rec, measurement) {
   if (r.tested) {
     line('Każdy wiersz porównuje jedną zmianę z oryginałem. Nie sumuj zysków. Ranking według Combined DPS pomija ceny.')
     const table = document.createElement('table')
-    function row(values) {
+    function row(values, gain) {
       const tr = table.insertRow()
       for (const v of values) tr.insertCell().textContent = v
+      if (gain) tr.cells[2].className = gain > 0 ? 'gain' : 'loss'
     }
     row(['Zamiana', 'DPS', 'Zmiana DPS', 'Mana/s', 'Efektywne zdrowie'])
     for (const v of r.ranking)
-      row([v.old + ' → ' + v.candidate, number(v.dps), pct(v.gain), pct(v.mana), pct(v.ehp)])
+      row([v.old + ' → ' + v.candidate, number(v.dps), pct(v.gain), pct(v.mana), pct(v.ehp)], v.gain)
     const wrap = document.createElement('div')
     wrap.className = 'swap-results'
     wrap.append(table)
@@ -102,10 +105,25 @@ function showOptimization(rec, measurement) {
 
 function showCharacter({rows, character: c, version, choice, resolved, measurement: m}) {
   currentCharacter = c
+  if (!currentCharacter || !char('import').dataset.loaded) char('import').open = !c
+  char('import').dataset.loaded = 'true'
   char('detail').hidden = !c
   char('report').replaceChildren()
   char('swap').hidden = true
   if (m) {
+    const metrics = Object.assign({}, m.stats.offence, m.stats.defence, m.stats.resources)
+    const overview = document.createElement('section')
+    overview.className = 'kb-cards'
+    for (const [key, title] of [['CombinedDPS', 'Combined DPS'], ['Life', 'Życie'], ['TotalEHP', 'Efektywne zdrowie']]) {
+      const card = document.createElement('article')
+      const label = document.createElement('small')
+      const value = document.createElement('h2')
+      label.textContent = title
+      value.textContent = number(metrics[key]?.value)
+      card.append(label, value)
+      overview.append(card)
+    }
+    char('report').append(overview)
     const supports = m.intelligence.skills.main_skill.active_supports
     char('slot').replaceChildren(...supports.map(s => new Option(s.name, s.gem_index)))
     char('hypotheses').replaceChildren(...(m.intelligence.knowledge?.support_hypotheses || []).map(s => new Option(s, s)))
@@ -143,7 +161,7 @@ function showCharacter({rows, character: c, version, choice, resolved, measureme
   characterDetails('Pokrycie, ostrzeżenia i nieobsługiwane modyfikatory',
     [m.stats.coverage, m.stats.warnings, m.stats.unsupported_mods])
   for (const domain of ['offence', 'defence', 'resources', 'utility']) {
-    const block = characterDetails(domain, null)
+    const block = characterDetails({offence:'Atak', defence:'Obrona', resources:'Zasoby', utility:'Użyteczność'}[domain], null)
     const grid = document.createElement('table')
     block.lastChild.replaceWith(grid)
     const header = grid.insertRow()
@@ -153,7 +171,6 @@ function showCharacter({rows, character: c, version, choice, resolved, measureme
       for (const text of [metric.name, number(metric.value), metric.unit, metric.source, metric.scenario])
         row.insertCell().textContent = text
     }
-    block.open = domain === 'offence'
   }
 }
 
@@ -195,6 +212,7 @@ async function characterAction(action) {
       showCharacter(result)
       if (action === 'optimize') char('report').scrollIntoView({block: 'start'})
       if (payload.source) {
+        char('import').open = false
         fileXML = undefined
         char('file').value = char('source').value = char('name').value = ''
         updateProfileHint()
@@ -269,7 +287,8 @@ optSearch.oninput = table
 
 function render() {
   const { run: r, jobs: j, best_variant: b, busy, active_process, stop_requested } = data
-  const states = { completed: 'Zakończono', stopped: 'Wstrzymano', paused: 'Pauza', failed: 'Błąd', running: 'Przerwano' }
+  const states = { exhausted: 'Kolejka wyczerpana', completed: 'Zakończono', stopped: 'Wstrzymano', paused: 'Pauza', failed: 'Błąd', running: 'Przerwano' }
+  $('state').classList.toggle('error', !busy && Boolean(data.exit_code || r?.status === 'failed'))
   $('state').textContent = busy ? (stop_requested ? 'Zatrzymywanie' : 'Obliczenia') :
     data.exit_code ? 'Błąd · sprawdź local/panel.log' : states[r?.status] || r?.status || 'Gotowy'
   $('version').textContent = 'PoB2  /  ' + (r?.pob_version ?? 'unknown')
@@ -303,6 +322,7 @@ async function refresh(action) {
     data = await res.json()
     render()
   } catch {
+    $('state').classList.add('error')
     $('state').textContent = 'Brak aktualnych danych'
     actions.forEach(id => $(id).disabled = true)
   } finally {

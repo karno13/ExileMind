@@ -5,40 +5,58 @@
 <title>ExileMind | Laboratorium PoB2 &amp; Knowledge Base</title>
 <link rel="stylesheet" href="/panel.css">
 <header>
-  <span>◈　ExileMind</span>
+  <span><b aria-hidden="true">◈</b> ExileMind</span>
   <nav class="tabs" aria-label="Widoki panelu">
-    <button type="button" id="tab-opt" class="tab active">Optymalizacja</button>
-    <button type="button" id="tab-kb" class="tab">Knowledge Base</button>
-    <button type="button" id="tab-characters" class="tab">My Characters</button>
+    <button type="button" id="tab-opt" aria-pressed="true" class="tab active">Optymalizacja</button>
+    <button type="button" id="tab-kb" aria-pressed="false" class="tab">Baza wiedzy</button>
+    <button type="button" id="tab-characters" aria-pressed="false" class="tab">Moje postacie</button>
   </nav>
   <small id="state">ŁĄCZENIE</small>
 </header>
 <main>
+  <svg class="orbit" aria-hidden="true" viewBox="-200 -70 400 140" fill="none" stroke="currentColor">
+    <g opacity=".42">
+      <circle r="114"/><circle r="94" stroke-dasharray="2 6"/><circle r="74"/>
+      <path d="M-200 0H200 M-120 -70L120 70 M-120 70L120 -70 M0 -70V70 M-114 0L0 -58 114 0 0 58Z"/>
+    </g>
+    <path d="M0 -58L35 0 0 58 -35 0Z M0 -40L24 0 0 40 -24 0Z"/>
+    <g fill="currentColor"><path d="M0 -32L5 -6 21 0 5 6 0 32 -5 6 -21 0 -5 -6Z"/>
+      <circle cx="-114" r="4"/><circle cx="114" r="4"/><circle cx="-74" r="2"/><circle cx="74" r="2"/>
+    </g>
+  </svg>
   <div id="view-characters" hidden>
-    <h2>My Characters</h2>
+    <small>Biblioteka lokalna</small>
+    <h1>Moje postacie</h1>
     <fieldset id="char-controls">
-      <div class="chip-row">
-        <input id="char-file" type="file" accept=".xml" aria-label="Plik XML">
-        <input id="char-name" placeholder="Nazwa nowej postaci">
-        <button data-char="import">Importuj postać</button>
-        <button data-char="version">Dodaj wersję do wybranej</button>
-      </div>
-      <textarea id="char-source" rows="3" placeholder="Wklej link do buildu, kod PoB2 lub upuść tu XML do 8 MiB"></textarea>
-      <small>Linki do buildów PoB2 z pobb.in, poe.ninja i poe2db.tw wymagają internetu. Z profilu poe.ninja skopiuj kod PoB2, jeśli jest dostępny.</small>
-      <div id="char-profile" hidden>
-        <a target="_blank" rel="noopener noreferrer">Otwórz profil poe.ninja ↗</a>
-        i zastąp adres kodem eksportu Path of Building lub wybierz XML z PoB2.
-      </div>
+      <details id="char-import" open>
+        <summary>Import postaci lub nowej wersji</summary>
+        <textarea id="char-source" rows="3" aria-label="Eksport PoB2" placeholder="Wklej link do buildu, kod PoB2 lub upuść tu XML do 8 MiB"></textarea>
+        <div class="chip-row">
+          <input id="char-file" type="file" accept=".xml" aria-label="Plik XML">
+          <input id="char-name" aria-label="Nazwa nowej postaci" placeholder="Nazwa nowej postaci">
+          <button class="load" data-char="import">Importuj postać</button>
+          <button data-char="version">Dodaj wersję do wybranej</button>
+        </div>
+        <small>Linki do buildów PoB2 z pobb.in, poe.ninja i poe2db.tw wymagają internetu. Z profilu poe.ninja skopiuj kod PoB2, jeśli jest dostępny.</small>
+        <div id="char-profile" hidden>
+          <a target="_blank" rel="noopener noreferrer">Otwórz profil poe.ninja ↗</a>
+          i zastąp adres kodem eksportu Path of Building lub wybierz XML z PoB2.
+        </div>
+      </details>
       <div id="char-detail" hidden>
         <div class="chip-row">
           <select id="char-list" aria-label="Postać"></select>
+        </div>
+        <p id="char-summary"></p>
+        <details><summary>Zarządzaj postacią</summary>
+        <div class="chip-row">
           <button data-char="activate">Ustaw aktywną</button>
           <button data-char="rename">Zmień nazwę</button>
           <button data-char="duplicate">Duplikuj wersję</button>
           <button data-char="archive" id="char-archive"></button>
           <button data-char="delete">Usuń</button>
         </div>
-        <p id="char-summary"></p>
+        </details>
         <div class="chip-row">
           <label>Wersja <select id="char-version"></select></label>
           <button data-char="export">Pobierz XML</button>
@@ -50,13 +68,14 @@
           <button data-char="analyze">Analizuj w PoB2</button>
           <button data-char="optimize">Zoptymalizuj moją postać</button>
         </div>
-        <div id="char-swap" hidden>
+        <details id="char-swap" hidden>
+          <summary>Przetestuj pojedynczą zamianę supportu</summary>
           <p>Eksperyment dla ostatnio zmierzonej grupy. Podpowiedzi z bazy to hipotezy. Ranking według Combined DPS nie uwzględnia ceny.</p>
           <select id="char-slot" aria-label="Wymieniany support"></select>
           <input id="char-candidate" list="char-hypotheses" placeholder="Nazwa nowego supportu">
           <datalist id="char-hypotheses"></datalist>
           <button data-char="experiment">Porównaj w PoB2</button>
-        </div>
+        </details>
         <details><summary>Preferencje postaci (JSON)</summary>
           <textarea id="char-prefs" rows="12"></textarea>
           <button data-char="preferences">Zapisz preferencje</button>
@@ -89,9 +108,9 @@
       <article><small>CZAS SESJI</small><h2 id="time">—</h2><progress id="opt-progress" max="1" value="0" aria-label="Wykorzystany czas"></progress></article>
     </section>
     <div class="results">
-      <div class="bar"><strong>Kolejka</strong><span id="saved"></span></div>
+      <div class="bar"><strong>Kolejka obliczeń</strong><span id="saved"></span></div>
       <p id="jobs"></p>
-      <div class="bar"><strong>Porównanie wariantów</strong><input id="opt-search" type="search" placeholder="Szukaj w czołówce…" aria-label="Szukaj wariantu"></div>
+      <div class="bar"><strong>Porównanie wariantów</strong><input id="opt-search" type="search" placeholder="Szukaj wariantu…" aria-label="Szukaj wariantu"></div>
       <div class="scroll"><table id="opt-table"><thead><tr><th>Wariant PoB2</th><th>DPS</th><th>vs baza</th><th>Mana/s</th><th>EHP</th></tr></thead><tbody id="opt-tbody"></tbody></table></div>
       <p id="empty"></p>
     </div>
@@ -130,7 +149,7 @@
 
     <div class="results kb-block">
       <div class="bar">
-        <strong>Wyszukiwarka pełnotekstowa (FTS5)</strong>
+        <strong>Wyszukiwanie</strong>
         <div class="kb-filters">
           <select id="kb-cat-filter" aria-label="Filtr kategorii">
             <option value="">Wszystkie kategorie</option>
@@ -163,7 +182,7 @@
     </div>
 
     <details class="results">
-      <summary>Eksploracja wiedzy E04B</summary>
+      <summary>Zaawansowana analiza wiedzy</summary>
       <form id="kb-explore" class="kb-filters">
         <select id="kb-explore-view" aria-label="Widok wiedzy">
           <option value="mechanics">Mechanics Explorer</option>

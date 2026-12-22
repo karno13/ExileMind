@@ -1,4 +1,9 @@
 # Stan prac | 0.1
+## 2026-12-22 • Panel do testów
+
+Odświeżono trzy zakładki, nawigację, tabele i statusy. Moje postacie pokazują Combined DPS, życie i TotalEHP z pomiaru, a import, zarządzanie i szczegóły można zwinąć. Kreska oznacza brak wartości. Bez zmian w obliczeniach.
+
+Przeszło 21 testów (panel, e05a, build_links, advisor, e04b). Edge bez okna przy 492 i 1342 px pokazał trzy karty pomiaru i brak poziomego przepełnienia strony w każdej zakładce. Po korekcie etykiet ponownie sprawdzono składnię JS, dwa testy panelu i wygenerowano podgląd. Nie uruchamiano nowej sesji obliczeń przez UI. Następny krok to `.\start_panel.cmd` i sprawdzenie raportu w zakładce Moje postacie.
 
 ## 2026-12-22 • Automatyczne porównania w My Characters
 
