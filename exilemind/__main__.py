@@ -262,8 +262,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
             str(db_path),
             "--xml",
             str(xml_path),
-            "--skill-group",
-            str(args.skill_group),
+            *(["--skill-group", str(args.skill_group)] if args.skill_group is not None else []),
             "--scenario",
             str(args.scenario),
             "--worker-mode",
@@ -432,7 +431,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Stage E02: freeze build and compare legal single-slot support gem swaps against baseline",
     )
     p_opt.add_argument("--xml", default=None, help="Path to PoB2 XML")
-    p_opt.add_argument("--skill-group", type=int, default=1, help="1-based socket group index (default: 1)")
+    p_opt.add_argument("--skill-group", type=int, default=None, help="Override PoB2 mainSocketGroup")
     p_opt.add_argument("--slot-index", type=int, default=3, help="1-based gem slot index to vary (default: 3)")
     p_opt.add_argument(
         "--candidates",
@@ -456,7 +455,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--db", default=str(RESEARCH_DB_PATH), help="Path to SQLite research DB")
     p_run.add_argument("--xml", default=None, help="Path to base PoB2 XML")
     p_run.add_argument("--budget-seconds", type=float, default=None, help="Monotonic time budget in seconds")
-    p_run.add_argument("--skill-group", type=int, default=1, help="1-based socket group index")
+    p_run.add_argument("--skill-group", type=int, default=None, help="Override PoB2 mainSocketGroup")
     p_run.add_argument("--slot-index", type=int, default=None, help="Optional single support slot index (default: all support slots in group)")
     p_run.add_argument("--candidates", default=None, help="Optional comma-separated candidate gem names/IDs")
     p_run.add_argument("--scenario", default="as_is", choices=["as_is", "mapping", "boss_sustained", "burst"])

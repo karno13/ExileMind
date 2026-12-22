@@ -48,6 +48,23 @@ class PanelTests(unittest.TestCase):
                     self.assertEqual(response.status, 200)
                     body = response.read()
                 self.assertEqual(json.loads(body)["rows"], [])
+                from exilemind.characters import CharacterStore
+
+                headers = {"Origin": f"http://127.0.0.1:{server.server_port}", "X-Panel": "1"}
+                with tempfile.TemporaryDirectory() as temp, patch(
+                    "exilemind.characters.CharacterStore",
+                    side_effect=lambda: CharacterStore(Path(temp) / "characters.db"),
+                ):
+                    source = '<PathOfBuilding2><Build level="20"/></PathOfBuilding2>'
+                    conn.request("POST", "/characters", json.dumps({"action": "import", "source": source}), headers)
+                    response = conn.getresponse()
+                    self.assertEqual(response.status, 200)
+                    character = json.loads(response.read())["character"]
+                    self.assertEqual(character["character_level"], 20)
+                    conn.request("POST", "/characters", json.dumps({
+                        "action": "export", "id": character["character_id"], "version": 1,
+                    }), headers)
+                    self.assertEqual(json.loads(conn.getresponse().read())["content"], source)
                 for method, headers in [("POST", {}), ("GET", {"Host": "invalid"})]:
                     conn.request(method, "/run", headers=headers)
                     self.assertEqual(conn.getresponse().status, 403)

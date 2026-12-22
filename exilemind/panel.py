@@ -228,6 +228,17 @@ class Handler(BaseHTTPRequestHandler):
         if self.command == "POST":
             if self.headers.get("Origin") != "http://" + host or self.headers.get("X-Panel") != "1":
                 return self.reply({}, 403)
+            if route == "/characters":
+                from .characters import CharacterStore
+                from .characters.service import dispatch
+
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= 18 * 1024 * 1024:
+                    return self.reply({"message": "Invalid request size"}, 413)
+                data = json.loads(self.rfile.read(size))
+                with CharacterStore() as store:
+                    payload = dispatch(store, data, controller.knowledge_db_path)
+                return self.reply(payload)
             message = controller.action(route.lstrip("/"), self.headers.get("X-Budget"))
             return self.reply({"message": message})
 

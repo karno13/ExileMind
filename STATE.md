@@ -1,5 +1,19 @@
 # Stan prac | 0.1
 
+## 2026-12-22 • E05A | My Characters, analiza i eksperyment wymiany supportu
+
+- Kontynuacja lokalnego punktu kontrolnego poniżej. Panel i `exilemind/characters/service.py` łączą wersje XML, pomiary, preferencje, historię i porównania z PoB2 i bazą wiedzy. Rozszerzono E02 oraz E03 o wybór grupy z eksportu. Poprawiono obsługę trzech zestawów broni, odzysku many, niepełnych strumieni zlib i zachowania bajtów XML. Szczegóły audytu i obsługi w [docs/E05A.md](docs/E05A.md).
+- Ponowna inwentaryzacja Fireball wykazała 888 wpisów innych niż tabele, 119/130 dostępnych metryk, 28 dopasowań i 3 niejednoznaczności. KnowledgeQuery zwróciło 238 hipotez. Porównanie Efficiency I z Considered Casting potwierdziło +15,4882% CombinedDPS i +37,3913% kosztu many/s w PoB2. Źródłem jest publiczny przykład, nie pomiar z gry.
+- Testy `python -m unittest -v` w piaskownicy dały 39/42, trzy testy HTTP zablokował WinError 10013. Powtórka z dostępem do localhost po poprawce kolejności zamykania SQLite zaliczyła 15/15, w tym wszystkie trzy HTTP i sześć E05A. `node --check exilemind/panel.js` OK. Nie wykonano interaktywnego testu przeciągania w przeglądarce.
+- Ograniczenia obejmują pojedynczą wymianę, ranking DPS bez cen i automatycznego wyboru według preferencji, osobną kolejkę NightRunner oraz brak walidacji w grze. Pełny etap synergii E05 pozostaje otwarty. Następny krok to kontrola importu przez przeciąganie w My Characters po uruchomieniu `.\.venv\Scripts\python.exe -m exilemind.panel`.
+
+## 2026-12-22 • E05A (w toku) | Podetapy E05A.1–E05A.3 (Model danych, My Characters, metryki PoB2 i archetypy)
+
+- Przeprowadzono audyt przedimplementacyjny na bazie `184a44c` (`36/36` testów bazowych `OK`, migracja `local/knowledge.sqlite3` do `v4`, `knowledge validate` `8/8 OK`, inwentaryzacja `887` pól skalarnych `mainOutput` w PoB2 `v0.27.0` oraz identyfikacja przyczyn `13` niejednoznacznych dopasowań w `exilemind/knowledge/character.py`).
+- **E05A.1–E05A.2:** Wdrożono i przetestowano `exilemind/characters/{codec.py,preferences.py,parser.py,store.py}` (`CharacterStore` na `local/characters.sqlite3` w trybie `WAL`, niezmienne `original_xml`, wersje `v1..vN`, kodek kodów PoB2 `zlib` + Base64, porównywanie, archiwizacja, usuwanie po potwierdzeniu).
+- **E05A.3:** Rozszerzono `exilemind/lua/pob2_bridge.lua` i `exilemind/adapter.py` (mutacje `replace_support`, `add_support`, `set_gem_stats`, dokładne `Fire/Cold/Lightning/ChaosResistMax` z `CalcDefence.lua`, flagi i typy aktywnej umiejętności, aktywne supporty na grupach gniazd) oraz wdrożono `exilemind/characters/{metrics.py,intelligence.py}` (`130` metryk w 4 domenach, `119/130` dostępnych dla `Fireball`, brakujące metryki ściśle `None`/`unavailable`, wieloetykietowa klasyfikacja archetypów z dowodami).
+- Ograniczenia na tym punkcie kontrolnym: w trakcie wdrażania pozostają podetapy `E05A.4`–`E05A.9`.
+
 ## 2026-12-22 • E04B | Pierwsza rzeczywista migawka wag afiksów
 
 - Zaimportowano `local/affix_weights.json` do `local/knowledge.sqlite3`. Migawka `cd5806e63af6` obejmuje zwykłą pulę `Wands` z patcha `0.5.0`. Zawiera 185 tierów 29 afiksów. Pochodzenie, wersję, licencję i zakres zapisano w `docs/E04B_SNAPSHOTS.md`.

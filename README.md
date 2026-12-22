@@ -2,6 +2,8 @@
 
 ## Panel PoB2
 
+Zakładka [My Characters](docs/E05A.md) obsługuje import XML i kodu PoB2, historię wersji, analizę postaci oraz porównanie wymiany supportu na lokalnej kopii.
+
 Otwórz `start_panel.cmd` lub uruchom w PowerShell z katalogu projektu
 
 ```powershell

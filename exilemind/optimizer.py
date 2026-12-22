@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from exilemind.adapter import EvaluationRequest, EvaluationResult, PoB2Adapter
+from exilemind.characters.parser import parse_character_xml, select_main_group
 from exilemind.gems import GemCatalog, GemEntry, SocketedGemInfo, extract_xml_socket_groups
 from exilemind.paths import LOCAL_REPORTS_DIR, PROJECT_ROOT
 
@@ -181,7 +182,7 @@ def run_support_optimization(
     adapter: PoB2Adapter,
     xml_path: Path,
     fixture_source: str,
-    socket_group: int = 1,
+    socket_group: int | None = None,
     slot_index: int = 3,
     candidate_names: list[str] | None = None,
     include_negative_controls: bool = True,
@@ -190,14 +191,16 @@ def run_support_optimization(
     timeout_seconds: float = 30.0,
     output_dir: Path = LOCAL_REPORTS_DIR,
     write_outputs: bool = True,
+    minimum_legal_swaps: int = 3,
 ) -> dict[str, Any]:
     t_start = time.perf_counter()
     started_utc = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    xml_text = xml_path.read_text(encoding="utf-8")
+    socket_group = select_main_group(parse_character_xml(xml_text)["skills"], socket_group)
     experiment_id = f"E02-G{socket_group}S{slot_index}-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
 
     pob_src = adapter.pob_root / "src"
     catalog = GemCatalog.load_from_pob_src(pob_src)
-    xml_text = xml_path.read_text(encoding="utf-8")
     all_sockets = extract_xml_socket_groups(xml_text)
 
     # Load profile metadata
@@ -224,6 +227,7 @@ def run_support_optimization(
         EvaluationRequest(
             experiment_id=f"{experiment_id}-base",
             xml_path=xml_path,
+            main_socket_group=socket_group,
             scenario=scenario,
             seed=seed,
             enforce_legality=True,
@@ -312,6 +316,7 @@ def run_support_optimization(
             EvaluationRequest(
                 experiment_id=f"{experiment_id}-cand-{idx:02d}",
                 xml_path=xml_path,
+                main_socket_group=socket_group,
                 scenario=scenario,
                 changes=[
                     {
@@ -363,9 +368,9 @@ def run_support_optimization(
     legal_swaps = [o for o in legal_variants if not o.is_baseline]
     rejected_variants = [o for o in outcomes if not o.is_legal_feasible]
 
-    if len(legal_swaps) < 3:
+    if len(legal_swaps) < minimum_legal_swaps:
         raise RuntimeError(
-            f"Protocol E02 requires at least 3 legal support swaps, but only {len(legal_swaps)} succeeded."
+            f"Comparison requires at least {minimum_legal_swaps} legal support swaps, but only {len(legal_swaps)} succeeded."
         )
 
     # Sort legal variants by CombinedDPS descending (ties broken by lower ManaPerSecondCost)
@@ -388,6 +393,7 @@ def run_support_optimization(
         EvaluationRequest(
             experiment_id=f"{experiment_id}-winner-reimport",
             xml_text=winner.exported_xml,
+            main_socket_group=socket_group,
             scenario=scenario,
             seed=seed,
             enforce_legality=True,

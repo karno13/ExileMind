@@ -16,6 +16,9 @@ let lastKbSnapshotKey = null
 
 function switchTab(tab) {
   activeTab = tab
+  $('view-characters').hidden = tab !== 'characters'
+  $('tab-characters').classList.toggle('active', tab === 'characters')
+  if (tab === 'characters') characterAction('list')
   $('view-opt').hidden = tab !== 'opt'
   $('view-kb').hidden = tab !== 'kb'
   $('tab-opt').classList.toggle('active', tab === 'opt')
@@ -25,6 +28,147 @@ function switchTab(tab) {
 
 $('tab-opt').onclick = () => switchTab('opt')
 $('tab-kb').onclick = () => switchTab('kb')
+
+const char = key => $('char-' + key)
+let currentCharacter, fileXML
+$('tab-characters').onclick = () => switchTab('characters')
+
+function characterDetails(title, value) {
+  const block = document.createElement('details')
+  const label = document.createElement('summary')
+  label.textContent = title
+  const body = document.createElement('pre')
+  body.textContent = JSON.stringify(value, null, 2)
+  block.append(label, body)
+  char('report').append(block)
+  return block
+}
+
+function showCharacter({rows, character: c, version, choice, resolved, measurement: m}) {
+  currentCharacter = c
+  char('detail').hidden = !c
+  char('report').replaceChildren()
+  char('swap').hidden = true
+  if (m) {
+    const supports = m.intelligence.skills.main_skill.active_supports
+    char('slot').replaceChildren(...supports.map(s => new Option(s.name, s.gem_index)))
+    char('hypotheses').replaceChildren(...(m.intelligence.knowledge?.support_hypotheses || []).map(s => new Option(s, s)))
+    char('swap').hidden = !supports.length
+    const rec = c.latest_recommendations
+    if (rec) characterDetails('Ostatni wynik wymiany · Combined DPS', rec).open = true
+  }
+  char('version').disabled = !c
+  if (!c) return
+  char('list').replaceChildren(...rows.map(r => new Option(
+    (r.is_active ? '★ ' : '') + r.display_name + (r.status === 'archived' ? ' (archiwum)' : ''), r.character_id)))
+  char('list').value = c.character_id
+  char('archive').textContent = c.status === 'archived' ? 'Przywróć' : 'Archiwizuj'
+  char('summary').textContent = ['Aktualna v' + c.current_version_num, c.class_name, c.ascendancy_name,
+    'poziom ' + c.character_level, 'ostatnia analiza ' + (c.last_analyzed_utc || '—')].join(' · ')
+  for (const key of ['version', 'other']) {
+    char(key).replaceChildren(...c.versions.map(v => new Option('v' + v.version_num + ' · ' + v.created_utc, v.version_num)))
+  }
+  char('version').value = version
+  char('other').value = c.versions.find(v => v.version_num !== version)?.version_num ?? version
+  char('prefs').value = JSON.stringify(c.preferences, null, 2)
+  char('group').replaceChildren(new Option(choice.is_ambiguous ? 'Wybierz główną grupę' : 'Automatycznie · #' + resolved, ''),
+    ...choice.candidates.map(g => new Option('#' + g.group_index + ' ' + g.primary_gem + ' ' + g.label, g.group_index)))
+  char('group').value = c.preferences.main_socket_group_override ?? ''
+  characterDetails('Historia wersji, eksperymenty i dane postaci', c)
+  if (!m) return
+  const heading = document.createElement('h3')
+  heading.textContent = [m.intelligence.skills.main_skill.name, 'grupa ' + m.intelligence.selected_group,
+    ...m.intelligence.archetypes.map(a => a.label), m.created_utc].join(' · ')
+  char('report').append(heading)
+  characterDetails('Archetypy i dowody', m.intelligence.archetypes)
+  characterDetails('Analiza buildu i dopasowania bazy wiedzy', m.intelligence)
+  characterDetails('Zasoby, obrażenia i ochrona', m.stats.derived)
+  characterDetails('Pokrycie, ostrzeżenia i nieobsługiwane modyfikatory',
+    [m.stats.coverage, m.stats.warnings, m.stats.unsupported_mods])
+  for (const domain of ['offence', 'defence', 'resources', 'utility']) {
+    const block = characterDetails(domain, null)
+    const grid = document.createElement('table')
+    block.lastChild.replaceWith(grid)
+    const header = grid.insertRow()
+    for (const text of ['Metryka', 'Wartość', 'Jednostka', 'Źródło', 'Scenariusz']) header.insertCell().textContent = text
+    for (const metric of Object.values(m.stats[domain])) {
+      const row = grid.insertRow()
+      for (const text of [metric.name, number(metric.value), metric.unit, metric.source, metric.scenario])
+        row.insertCell().textContent = text
+    }
+    block.open = domain === 'offence'
+  }
+}
+
+async function characterAction(action) {
+  if (char('controls').disabled) return
+  const id = char('list').value
+  const version = Number(char('version').value) || null
+  const payload = {action, id, version, other: Number(char('other').value),
+    slot: Number(char('slot').value), candidate: char('candidate').value.trim(),
+    group: Number(char('group').value) || null, archived: currentCharacter?.status !== 'archived'}
+  char('status').textContent = ''
+  try {
+    if (action === 'delete' && !(payload.confirmed = confirm('Usunąć wszystkie wersje ' + currentCharacter.display_name + '?'))) return
+    if (action === 'rename' && !(payload.name = prompt('Nowa nazwa', currentCharacter.display_name))) return
+    if (action === 'preferences') payload.preferences = JSON.parse(char('prefs').value)
+    if (action === 'import' || action === 'version') {
+      payload.source = fileXML ?? char('source').value
+      payload.name = char('name').value
+    }
+    char('controls').disabled = true
+    char('status').textContent = action === 'analyze' ? 'Trwa pomiar PoB2…' : 'Przetwarzanie…'
+    const response = await fetch('/characters', {method:'POST', headers:{'X-Panel':'1','Content-Type':'application/json'},
+      body:JSON.stringify(payload)})
+    const result = await response.json()
+    if (!response.ok) throw Error(result.message)
+    if (action === 'export') {
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(new Blob([result.content], {type:'application/xml'}))
+      link.download = id + '-v' + version + '.xml'
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 5000)
+    } else if (action === 'compare') {
+      const block = characterDetails('v' + version + ' → v' + payload.other, result)
+      char('report').prepend(block)
+      block.open = true
+    } else {
+      showCharacter(result)
+      if (payload.source) {
+        fileXML = undefined
+        char('file').value = char('source').value = char('name').value = ''
+      }
+    }
+    char('status').textContent = ''
+  } catch (e) {
+    char('status').textContent = e.message
+  } finally {
+    char('controls').disabled = false
+  }
+}
+
+async function readCharacter(file) {
+  if (!file || char('controls').disabled) return
+  char('controls').disabled = true
+  fileXML = undefined
+  char('source').value = ''
+  try {
+    if (file.size > 8388608) throw Error('Limit XML wynosi 8 MiB.')
+    fileXML = new TextDecoder('utf-8', {fatal:true, ignoreBOM:true}).decode(await file.arrayBuffer())
+    char('status').textContent = file.name + ' · wybierz import lub dodanie wersji'
+  } catch (e) {
+    char('status').textContent = e.message
+  } finally {
+    char('controls').disabled = false
+  }
+}
+char('source').oninput = () => { fileXML = undefined; char('file').value = char('status').textContent = '' }
+char('file').onchange = e => readCharacter(e.target.files[0])
+char('controls').ondragover = e => e.preventDefault()
+char('controls').ondrop = e => { e.preventDefault(); readCharacter(e.dataTransfer.files[0]) }
+char('list').onchange = () => { char('version').selectedIndex = -1; characterAction('list') }
+char('version').onchange = () => characterAction('list')
+for (const button of document.querySelectorAll('[data-char]')) button.onclick = () => characterAction(button.dataset.char)
 
 function table() {
   const body = $('opt-tbody')

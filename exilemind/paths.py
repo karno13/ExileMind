@@ -17,6 +17,8 @@ GUI_INSTRUCTIONS_MD = LOCAL_DIR / "GUI_REFERENCE_INSTRUCTIONS.md"
 LOCAL_REPORTS_DIR = LOCAL_DIR / "reports"
 RESEARCH_DB_PATH = LOCAL_DIR / "research.sqlite3"
 KNOWLEDGE_DB_PATH = LOCAL_DIR / "knowledge.sqlite3"
+CHARACTERS_DB_PATH = LOCAL_DIR / "characters.sqlite3"
+KNOWLEDGE_DB_PATH = LOCAL_DIR / "knowledge.sqlite3"
 
 TESTS_FIXTURES_DIR = PROJECT_ROOT / "tests" / "fixtures"
 UPSTREAM_EXAMPLE_XML = TESTS_FIXTURES_DIR / "upstream_poe2_fireball.xml"

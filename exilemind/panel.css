@@ -1,5 +1,11 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+#char-controls{border:1px solid #424458;border-radius:12px;padding:16px;min-width:0}
+#view-characters textarea{width:100%;box-sizing:border-box;background:#151620;color:inherit;padding:10px}
+#view-characters pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:440px;overflow:auto}
+#view-characters details{margin:14px 0}
+#view-characters summary{cursor:pointer;color:#edc382}
+#view-characters select{max-width:100%}
 body{background:radial-gradient(ellipse at 70% 0,#232638,transparent 58%),#101117;color:#f5eee2;font:16px/1.5 system-ui;margin:auto;width:min(1180px,94%);min-height:100vh;color-scheme:dark}
 header,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 header{padding:24px 0;border-bottom:1px solid #393941;font:24px Georgia}

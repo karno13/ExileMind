@@ -12,6 +12,7 @@ from typing import Any, Callable, Protocol
 
 from exilemind.adapter import EvaluationRequest, EvaluationResult, PoB2Adapter, sha256_bytes
 from exilemind.db import LeasedJob, ResearchDatabase, canonical_job_key
+from exilemind.characters.parser import parse_character_xml, select_main_group
 from exilemind.gems import GemCatalog, extract_xml_socket_groups
 from exilemind.optimizer import prevalidate_support_swap, relative_and_abs_delta
 from exilemind.paths import LOCAL_REPORTS_DIR, POB2_ROOT, PROJECT_ROOT, RESEARCH_DB_PATH
@@ -45,7 +46,7 @@ def load_profile_config() -> dict[str, Any]:
 def build_candidate_plan(
     catalog: GemCatalog,
     xml_text: str,
-    socket_group: int = 1,
+    socket_group: int | None = None,
     slot_indices: list[int] | None = None,
     candidate_names: list[str] | None = None,
 ) -> list[dict[str, Any]]:
@@ -54,6 +55,8 @@ def build_candidate_plan(
     Never includes duplicate no-op swaps. Pre-filters active skills and duplicate supports/families
     using pinned Gems.lua so night CPU budget is spent on genuine PoB2 candidates.
     """
+    if socket_group is None:
+        socket_group = select_main_group(parse_character_xml(xml_text)['skills'])
     all_sockets = extract_xml_socket_groups(xml_text)
     if slot_indices is None:
         slot_indices = []
@@ -211,7 +214,7 @@ class NightRunner:
         self,
         xml_path: Path,
         budget_seconds: float | None = None,
-        socket_group: int = 1,
+        socket_group: int | None = None,
         slot_indices: list[int] | None = None,
         candidate_names: list[str] | None = None,
         scenario: str = "as_is",
@@ -235,7 +238,8 @@ class NightRunner:
         xml_path = Path(xml_path).resolve()
         raw_bytes = xml_path.read_bytes()
         base_hash = sha256_bytes(raw_bytes)
-        xml_text = raw_bytes.decode("utf-8", errors="replace")
+        xml_text = raw_bytes.decode("utf-8")
+        socket_group = select_main_group(parse_character_xml(xml_text)["skills"], socket_group)
 
         adapter = PoB2Adapter(pob_root=self.pob_root)
         pob_commit = adapter.detect_git_commit()
@@ -253,6 +257,7 @@ class NightRunner:
         ts_str = datetime.fromtimestamp(self._utc_epoch(), tz=timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         run_id = f"RUN-{ts_str}-S{effective_seed}"
         gen_state = {
+            "evaluation_group": socket_group,
             "socket_group": socket_group,
             "slot_indices": slot_indices,
             "candidate_names": candidate_names,
@@ -535,6 +540,7 @@ class NightRunner:
                     req = EvaluationRequest(
                         experiment_id=f"{run_id}-job-{leased.job_id}-try-{leased.attempts}",
                         xml_path=xml_path,
+                        main_socket_group=gen_state.get("evaluation_group"),
                         scenario=str(leased.payload.get("scenario", "as_is")),
                         changes=list(leased.payload.get("changes", [])),
                         seed=int(leased.payload.get("seed", 42)),

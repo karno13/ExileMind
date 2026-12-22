@@ -225,77 +225,163 @@ local function handle_request(request, boot_ms_for_call)
 		build.mainSocketGroup = matched_group
 	end
 
-	-- Apply explicit build mutations (E02/E03: replace_support)
+	-- Apply explicit build mutations (E02/E03: replace_support; E05A: add_support, set_gem_stats)
 	local requested_changes = request.changes or {}
 	if type(requested_changes) == "table" and #requested_changes > 0 then
 		for c_idx, ch in ipairs(requested_changes) do
-			if type(ch) ~= "table" or ch.type ~= "replace_support" then
+			local ctype = type(ch) == "table" and ch.type or nil
+			if ctype ~= "replace_support" and ctype ~= "add_support" and ctype ~= "set_gem_stats" then
 				return {
 					status = "unsupported",
 					rejection_reason = "unsupported_change_type",
 					engine = engine_info,
-					error_message = "Unsupported change type at index " .. tostring(c_idx) .. ": " .. tostring(ch and ch.type),
+					error_message = "Unsupported change type at index " .. tostring(c_idx) .. ": " .. tostring(ctype),
 					timing = { lua_boot_ms = boot_ms_for_call, lua_eval_ms = (os.clock() - eval_t0) * 1000.0 },
 				}
 			end
+
 			local sg_idx = tonumber(ch.socket_group)
-			local gem_idx = tonumber(ch.gem_index)
 			local target_group = sg_idx and socket_groups[sg_idx] or nil
-			if not target_group or not target_group.gemList or not gem_idx or gem_idx < 1 or gem_idx > #target_group.gemList then
+			if not target_group or not target_group.gemList then
 				return {
 					status = "invalid",
 					rejection_reason = "invalid_slot_coordinates",
 					engine = engine_info,
-					error_message = string.format("Invalid socket_group=%s gem_index=%s", tostring(ch.socket_group), tostring(ch.gem_index)),
-					timing = { lua_boot_ms = boot_ms_for_call, lua_eval_ms = (os.clock() - eval_t0) * 1000.0 },
-				}
-			end
-			local existing_slot = target_group.gemList[gem_idx]
-			if existing_slot and existing_slot.gemData and existing_slot.gemData.grantedEffect and not existing_slot.gemData.grantedEffect.support then
-				return {
-					status = "invalid",
-					rejection_reason = "target_slot_is_active_skill",
-					engine = engine_info,
-					error_message = string.format("Refusing to overwrite active skill '%s' at group %d slot %d", tostring(existing_slot.nameSpec), sg_idx, gem_idx),
+					error_message = string.format("Invalid socket_group=%s", tostring(ch.socket_group)),
 					timing = { lua_boot_ms = boot_ms_for_call, lua_eval_ms = (os.clock() - eval_t0) * 1000.0 },
 				}
 			end
 
-			local target_gem = build.data and build.data.gems and build.data.gems[ch.pob_gem_id]
-			if not target_gem then
-				return {
-					status = "invalid",
-					rejection_reason = "unknown_gem_id",
-					engine = engine_info,
-					error_message = "Gem ID not found in PoB2 data.gems: " .. tostring(ch.pob_gem_id),
-					timing = { lua_boot_ms = boot_ms_for_call, lua_eval_ms = (os.clock() - eval_t0) * 1000.0 },
-				}
-			end
-			if not target_gem.grantedEffect or not target_gem.grantedEffect.support then
-				return {
-					status = "invalid",
-					rejection_reason = "not_a_support_gem",
-					engine = engine_info,
-					error_message = string.format("Gem '%s' (%s) is not a support gem", tostring(target_gem.name), tostring(ch.pob_gem_id)),
-					timing = { lua_boot_ms = boot_ms_for_call, lua_eval_ms = (os.clock() - eval_t0) * 1000.0 },
-				}
-			end
+			if ctype == "replace_support" then
+				local gem_idx = tonumber(ch.gem_index)
+				if not gem_idx or gem_idx < 1 or gem_idx > #target_group.gemList then
+					return {
+						status = "invalid",
+						rejection_reason = "invalid_slot_coordinates",
+						engine = engine_info,
+						error_message = string.format("Invalid socket_group=%s gem_index=%s", tostring(ch.socket_group), tostring(ch.gem_index)),
+						timing = { lua_boot_ms = boot_ms_for_call, lua_eval_ms = (os.clock() - eval_t0) * 1000.0 },
+					}
+				end
+				local existing_slot = target_group.gemList[gem_idx]
+				if existing_slot and existing_slot.gemData and existing_slot.gemData.grantedEffect and not existing_slot.gemData.grantedEffect.support then
+					return {
+						status = "invalid",
+						rejection_reason = "target_slot_is_active_skill",
+						engine = engine_info,
+						error_message = string.format("Refusing to overwrite active skill '%s' at group %d slot %d", tostring(existing_slot.nameSpec), sg_idx, gem_idx),
+						timing = { lua_boot_ms = boot_ms_for_call, lua_eval_ms = (os.clock() - eval_t0) * 1000.0 },
+					}
+				end
 
-			target_group.gemList[gem_idx] = {
-				gemId = target_gem.id,
-				skillId = target_gem.grantedEffectId,
-				variantId = target_gem.variantId,
-				nameSpec = target_gem.name,
-				level = tonumber(ch.level) or target_gem.naturalMaxLevel or 1,
-				quality = tonumber(ch.quality) or 0,
-				enabled = true,
-				enableGlobal1 = true,
-				enableGlobal2 = true,
-				count = 1,
-				corrupted = false,
-				corruptLevel = 0,
-			}
-			build.skillsTab:ProcessSocketGroup(target_group)
+				local target_gem = build.data and build.data.gems and build.data.gems[ch.pob_gem_id]
+				if not target_gem then
+					return {
+						status = "invalid",
+						rejection_reason = "unknown_gem_id",
+						engine = engine_info,
+						error_message = "Gem ID not found in PoB2 data.gems: " .. tostring(ch.pob_gem_id),
+						timing = { lua_boot_ms = boot_ms_for_call, lua_eval_ms = (os.clock() - eval_t0) * 1000.0 },
+					}
+				end
+				if not target_gem.grantedEffect or not target_gem.grantedEffect.support then
+					return {
+						status = "invalid",
+						rejection_reason = "not_a_support_gem",
+						engine = engine_info,
+						error_message = string.format("Gem '%s' (%s) is not a support gem", tostring(target_gem.name), tostring(ch.pob_gem_id)),
+						timing = { lua_boot_ms = boot_ms_for_call, lua_eval_ms = (os.clock() - eval_t0) * 1000.0 },
+					}
+				end
+
+				target_group.gemList[gem_idx] = {
+					gemId = target_gem.id,
+					skillId = target_gem.grantedEffectId,
+					variantId = target_gem.variantId,
+					nameSpec = target_gem.name,
+					level = tonumber(ch.level) or target_gem.naturalMaxLevel or 1,
+					quality = tonumber(ch.quality) or 0,
+					enabled = true,
+					enableGlobal1 = true,
+					enableGlobal2 = true,
+					count = 1,
+					corrupted = false,
+					corruptLevel = 0,
+				}
+				build.skillsTab:ProcessSocketGroup(target_group)
+			elseif ctype == "add_support" then
+				local support_count = 0
+				for _, gslot in ipairs(target_group.gemList) do
+					if gslot.gemData and gslot.gemData.grantedEffect and gslot.gemData.grantedEffect.support then
+						support_count = support_count + 1
+					end
+				end
+				if support_count >= 5 or #target_group.gemList >= 6 then
+					return {
+						status = "invalid",
+						rejection_reason = "socket_group_full",
+						engine = engine_info,
+						error_message = string.format("Socket group %d already has %d supports (max 5)", sg_idx, support_count),
+						timing = { lua_boot_ms = boot_ms_for_call, lua_eval_ms = (os.clock() - eval_t0) * 1000.0 },
+					}
+				end
+				local target_gem = build.data and build.data.gems and build.data.gems[ch.pob_gem_id]
+				if not target_gem then
+					return {
+						status = "invalid",
+						rejection_reason = "unknown_gem_id",
+						engine = engine_info,
+						error_message = "Gem ID not found in PoB2 data.gems: " .. tostring(ch.pob_gem_id),
+						timing = { lua_boot_ms = boot_ms_for_call, lua_eval_ms = (os.clock() - eval_t0) * 1000.0 },
+					}
+				end
+				if not target_gem.grantedEffect or not target_gem.grantedEffect.support then
+					return {
+						status = "invalid",
+						rejection_reason = "not_a_support_gem",
+						engine = engine_info,
+						error_message = string.format("Gem '%s' (%s) is not a support gem", tostring(target_gem.name), tostring(ch.pob_gem_id)),
+						timing = { lua_boot_ms = boot_ms_for_call, lua_eval_ms = (os.clock() - eval_t0) * 1000.0 },
+					}
+				end
+				table.insert(target_group.gemList, {
+					gemId = target_gem.id,
+					skillId = target_gem.grantedEffectId,
+					variantId = target_gem.variantId,
+					nameSpec = target_gem.name,
+					level = tonumber(ch.level) or target_gem.naturalMaxLevel or 1,
+					quality = tonumber(ch.quality) or 0,
+					enabled = true,
+					enableGlobal1 = true,
+					enableGlobal2 = true,
+					count = 1,
+					corrupted = false,
+					corruptLevel = 0,
+				})
+				build.skillsTab:ProcessSocketGroup(target_group)
+			elseif ctype == "set_gem_stats" then
+				local gem_idx = tonumber(ch.gem_index)
+				local slot = gem_idx and target_group.gemList[gem_idx] or nil
+				if not slot then
+					return {
+						status = "invalid",
+						rejection_reason = "invalid_slot_coordinates",
+						engine = engine_info,
+						error_message = string.format("Invalid socket_group=%s gem_index=%s", tostring(ch.socket_group), tostring(ch.gem_index)),
+						timing = { lua_boot_ms = boot_ms_for_call, lua_eval_ms = (os.clock() - eval_t0) * 1000.0 },
+					}
+				end
+				if ch.level ~= nil then
+					slot.level = tonumber(ch.level) or slot.level
+				end
+				if ch.quality ~= nil then
+					slot.quality = tonumber(ch.quality) or slot.quality
+				end
+				if ch.enabled ~= nil then
+					slot.enabled = (ch.enabled == true)
+				end
+				build.skillsTab:ProcessSocketGroup(target_group)
+			end
 		end
 	end
 
@@ -519,16 +605,178 @@ local function handle_request(request, boot_ms_for_call)
 		table.insert(warnings, "No socket group has includeInFullDPS=true; FullDPS may be 0 or omitted")
 	end
 
+	local main_env = build.calcsTab and build.calcsTab.mainEnv or nil
+	local skill_type_rev = {}
+	if type(SkillType) == "table" then
+		for st_name, st_num in pairs(SkillType) do
+			if type(st_num) == "number" then
+				skill_type_rev[st_num] = st_name
+			end
+		end
+	end
+
 	local main_group = socket_groups[build.mainSocketGroup or 1]
 	local active_skill_name = nil
+	local active_skill_id = nil
 	local skill_part_name = nil
+	local main_skill_flags = {}
+	local main_skill_types = {}
+
+	local resolved_active = nil
 	if main_group and main_group.displaySkillList and main_group.displaySkillList[main_group.mainActiveSkill or 1] then
-		local active_skill = main_group.displaySkillList[main_group.mainActiveSkill or 1]
-		if active_skill.activeEffect and active_skill.activeEffect.grantedEffect then
-			active_skill_name = active_skill.activeEffect.grantedEffect.name
+		resolved_active = main_group.displaySkillList[main_group.mainActiveSkill or 1]
+	elseif main_env and main_env.player and main_env.player.mainSkill then
+		resolved_active = main_env.player.mainSkill
+	end
+	if resolved_active then
+		if resolved_active.activeEffect and resolved_active.activeEffect.grantedEffect then
+			active_skill_name = resolved_active.activeEffect.grantedEffect.name
+			active_skill_id = resolved_active.activeEffect.grantedEffect.id
 		end
-		if active_skill.activeEffect and active_skill.activeEffect.srcInstance then
-			skill_part_name = active_skill.activeEffect.srcInstance.skillPartName
+		if resolved_active.activeEffect and resolved_active.activeEffect.srcInstance then
+			skill_part_name = resolved_active.activeEffect.srcInstance.skillPartName
+		end
+		local fl_tbl = resolved_active.skillFlags
+			or (resolved_active.activeEffect and resolved_active.activeEffect.statSet and resolved_active.activeEffect.statSet.skillFlags)
+			or (resolved_active.activeEffect and resolved_active.activeEffect.statSetCalcs and resolved_active.activeEffect.statSetCalcs.skillFlags)
+		if type(fl_tbl) == "table" then
+			for fk, fv in pairs(fl_tbl) do
+				if fv == true and type(fk) == "string" then
+					table.insert(main_skill_flags, fk)
+				end
+			end
+			table.sort(main_skill_flags)
+		end
+		if type(resolved_active.skillTypes) == "table" then
+			for tk, tv in pairs(resolved_active.skillTypes) do
+				if tv == true and skill_type_rev[tk] then
+					table.insert(main_skill_types, skill_type_rev[tk])
+				end
+			end
+			table.sort(main_skill_types)
+		end
+	end
+
+	local socket_groups_detail = {}
+	for g_idx, grp in ipairs(socket_groups) do
+		local act_list = {}
+		local supporting_src_set = {}
+		for _, act_sk in ipairs(grp.displaySkillList or {}) do
+			local ge = act_sk.activeEffect and act_sk.activeEffect.grantedEffect
+			local sup_names = {}
+			for e_i = 2, #(act_sk.effectList or {}) do
+				local eff = act_sk.effectList[e_i]
+				if eff and eff.grantedEffect then
+					table.insert(sup_names, eff.grantedEffect.name or eff.grantedEffect.id or "?")
+				end
+				if eff and eff.srcInstance then
+					supporting_src_set[eff.srcInstance] = true
+				end
+			end
+			local act_stypes = {}
+			if type(act_sk.skillTypes) == "table" then
+				for tk, tv in pairs(act_sk.skillTypes) do
+					if tv == true and skill_type_rev[tk] then
+						table.insert(act_stypes, skill_type_rev[tk])
+					end
+				end
+				table.sort(act_stypes)
+			end
+			table.insert(act_list, {
+				name = (ge and ge.name) or "Unknown",
+				skill_id = (ge and ge.id) or dkjson.null,
+				skill_types = act_stypes,
+				supported_by = sup_names,
+			})
+		end
+		local gem_details = {}
+		for slot_i, gm in ipairs(grp.gemList or {}) do
+			local gd = gm.gemData
+			local ge = gd and gd.grantedEffect
+			local is_sup = (ge and ge.support == true) or false
+			local fam = (gd and gd.gemFamily) or (ge and ge.gemFamily and ge.gemFamily[1]) or nil
+			table.insert(gem_details, {
+				gem_index = slot_i,
+				name = (gd and gd.name) or gm.nameSpec or "",
+				gem_id = (gd and gd.id) or gm.gemId or dkjson.null,
+				skill_id = (ge and ge.id) or gm.skillId or dkjson.null,
+				is_support = is_sup,
+				gem_family = fam or dkjson.null,
+				level = tonumber(gm.level) or 1,
+				quality = tonumber(gm.quality) or 0,
+				natural_max_level = (gd and gd.naturalMaxLevel) or dkjson.null,
+				enabled = (gm.enabled ~= false),
+				is_active_supporting = is_sup and (supporting_src_set[gm] == true),
+			})
+		end
+		table.insert(socket_groups_detail, {
+			group_index = g_idx,
+			label = grp.label or "",
+			slot = grp.slot or dkjson.null,
+			enabled = (grp.enabled ~= false),
+			include_in_full_dps = (grp.includeInFullDPS == true),
+			active_skills = act_list,
+			gems = gem_details,
+		})
+	end
+
+	local active_buffs = {}
+	local active_debuffs = {}
+	if main_env then
+		if type(main_env.buffs) == "table" then
+			for bk, _ in pairs(main_env.buffs) do
+				table.insert(active_buffs, tostring(bk))
+			end
+			table.sort(active_buffs)
+		end
+		if type(main_env.debuffs) == "table" then
+			for dk_name, _ in pairs(main_env.debuffs) do
+				table.insert(active_debuffs, tostring(dk_name))
+			end
+			table.sort(active_debuffs)
+		end
+	end
+
+	local weapon_types = {}
+	if build.itemsTab and build.itemsTab.activeItemSet and build.itemsTab.items then
+		for _, wslot in ipairs({ "Weapon 1", "Weapon 2", "Weapon 1 Swap", "Weapon 2 Swap" }) do
+			local sd = build.itemsTab.activeItemSet[wslot]
+			if type(sd) == "table" and type(sd.selItemId) == "number" and sd.selItemId > 0 then
+				local it = build.itemsTab.items[sd.selItemId]
+				if it then
+					weapon_types[wslot] = {
+						name = it.name or "",
+						base_name = it.baseName or "",
+						item_type = it.type or "",
+						rarity = it.rarity or "",
+					}
+				end
+			end
+		end
+	end
+
+	-- Exact Maximum Resistances mirrored from CalcDefence.lua lines 952-962
+	local computed_extra = {}
+	if main_env and main_env.player and main_env.player.modDB and build.data and build.data.misc then
+		local pmod = main_env.player.modDB
+		local max_cap = build.data.misc.MaxResistCap or 90
+		local block_applies = pmod:Flag(nil, "MaxBlockChanceModsApplyMaxResist")
+		local block_bonus = 0
+		if block_applies then
+			block_bonus = pmod:Override(nil, "BlockChanceMax") and 0 or pmod:Sum("BASE", nil, "BlockChanceMax")
+		end
+		local is_elem = { Fire = true, Cold = true, Lightning = true, Chaos = false }
+		for _, elem in ipairs({ "Fire", "Cold", "Lightning", "Chaos" }) do
+			local rmax = pmod:Override(nil, elem .. "ResistMax")
+			if not rmax then
+				local s = pmod:Sum("BASE", nil, elem .. "ResistMax", is_elem[elem] and "ElementalResistMax" or nil)
+				if block_applies then
+					s = s + block_bonus
+				end
+				rmax = math.min(max_cap, s)
+			end
+			local trun = math.modf(rmax)
+			computed_extra[elem .. "ResistMax"] = trun
 		end
 	end
 
@@ -542,6 +790,9 @@ local function handle_request(request, boot_ms_for_call)
 	local raw_metrics = {}
 	for _, field_name in ipairs(field_list) do
 		local val = out[field_name]
+		if val == nil then
+			val = computed_extra[field_name]
+		end
 		if type(val) == "number" then
 			if val ~= val or val == math.huge or val == -math.huge then
 				raw_metrics[field_name] = dkjson.null
@@ -605,7 +856,15 @@ local function handle_request(request, boot_ms_for_call)
 			socket_groups_count = #socket_groups,
 			main_socket_group = build.mainSocketGroup or 1,
 			active_skill_name = active_skill_name or dkjson.null,
+			active_skill_id = active_skill_id or dkjson.null,
 			skill_part_name = skill_part_name or dkjson.null,
+			skill_flags = main_skill_flags,
+			skill_types = main_skill_types,
+			socket_groups_detail = socket_groups_detail,
+			active_buffs = active_buffs,
+			active_debuffs = active_debuffs,
+			has_active_minions = (main_env and main_env.minion ~= nil) or false,
+			weapon_types = weapon_types,
 			equipped_items_count = equipped_items_count,
 			any_include_in_full_dps = any_full_dps,
 		},

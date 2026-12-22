@@ -9,10 +9,57 @@
   <nav class="tabs" aria-label="Widoki panelu">
     <button type="button" id="tab-opt" class="tab active">Optymalizacja</button>
     <button type="button" id="tab-kb" class="tab">Knowledge Base</button>
+    <button type="button" id="tab-characters" class="tab">My Characters</button>
   </nav>
   <small id="state">ŁĄCZENIE</small>
 </header>
 <main>
+  <div id="view-characters" hidden>
+    <h2>My Characters</h2>
+    <fieldset id="char-controls">
+      <div class="chip-row">
+        <input id="char-file" type="file" accept=".xml" aria-label="Plik XML">
+        <input id="char-name" placeholder="Nazwa nowej postaci">
+        <button data-char="import">Importuj postać</button>
+        <button data-char="version">Dodaj wersję do wybranej</button>
+      </div>
+      <textarea id="char-source" rows="3" placeholder="Wklej kod PoB2 lub upuść tu XML do 8 MiB"></textarea>
+      <div id="char-detail" hidden>
+        <div class="chip-row">
+          <select id="char-list" aria-label="Postać"></select>
+          <button data-char="activate">Ustaw aktywną</button>
+          <button data-char="rename">Zmień nazwę</button>
+          <button data-char="duplicate">Duplikuj wersję</button>
+          <button data-char="archive" id="char-archive"></button>
+          <button data-char="delete">Usuń</button>
+        </div>
+        <p id="char-summary"></p>
+        <div class="chip-row">
+          <label>Wersja <select id="char-version"></select></label>
+          <button data-char="export">Pobierz XML</button>
+          <label>Porównaj z <select id="char-other"></select></label>
+          <button data-char="compare">Porównaj</button>
+        </div>
+        <div class="chip-row">
+          <select id="char-group" aria-label="Główna grupa"></select>
+          <button data-char="analyze">Analizuj w PoB2</button>
+        </div>
+        <div id="char-swap" hidden>
+          <p>Eksperyment dla ostatnio zmierzonej grupy. Podpowiedzi z bazy to hipotezy. Ranking według Combined DPS nie uwzględnia ceny.</p>
+          <select id="char-slot" aria-label="Wymieniany support"></select>
+          <input id="char-candidate" list="char-hypotheses" placeholder="Nazwa nowego supportu">
+          <datalist id="char-hypotheses"></datalist>
+          <button data-char="experiment">Porównaj w PoB2</button>
+        </div>
+        <details><summary>Preferencje postaci (JSON)</summary>
+          <textarea id="char-prefs" rows="12"></textarea>
+          <button data-char="preferences">Zapisz preferencje</button>
+        </details>
+      </div>
+    </fieldset>
+    <p id="char-status" role="status"></p>
+    <div id="char-report"></div>
+  </div>
   <div id="view-opt">
     <small id="version">PATH OF BUILDING 2</small>
     <h1>Optymalizacja builda</h1>
