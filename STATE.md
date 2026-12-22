@@ -1,5 +1,11 @@
 # Stan prac | 0.1
 
+## 2026-12-22 • Import linków PoB2
+
+My Characters przyjmuje publiczny link do buildu przy imporcie postaci i dodawaniu wersji. Pobieranie HTTPS ograniczono do pobb.in, poe.ninja i poe2db.tw bez przekierowań, do 2 MiB kodu. Profile graczy i automatyczna synchronizacja pozostają poza zakresem.
+
+11 testów przeszło (`tests.test_build_links`, `tests.test_e05a`, `tests.test_panel`). Pobranie z pobb.in na żywo dało poprawny XML PoB2 (102413 znaków). Pozostałe serwisy sprawdzono na symulowanych odpowiedziach. Następny krok to uruchomienie `.\start_panel.cmd` i import własnego linku.
+
 ## 2026-12-22 • E05A | My Characters, analiza i eksperyment wymiany supportu
 
 - Kontynuacja lokalnego punktu kontrolnego poniżej. Panel i `exilemind/characters/service.py` łączą wersje XML, pomiary, preferencje, historię i porównania z PoB2 i bazą wiedzy. Rozszerzono E02 oraz E03 o wybór grupy z eksportu. Poprawiono obsługę trzech zestawów broni, odzysku many, niepełnych strumieni zlib i zachowania bajtów XML. Szczegóły audytu i obsługi w [docs/E05A.md](docs/E05A.md).

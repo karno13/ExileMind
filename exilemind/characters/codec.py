@@ -4,6 +4,8 @@ from __future__ import annotations
 import base64
 import binascii
 import hashlib
+import re
+from http.client import HTTPException, HTTPSConnection
 import xml.etree.ElementTree as ET
 import zlib
 from pathlib import Path
@@ -98,8 +100,41 @@ def encode_pob2_code(xml_text: str) -> str:
     return b64.replace("+", "-").replace("/", "_")
 
 
+def _download_build(url: str) -> str:
+    # Mirror PoB2 BuildSiteTools.lua. Never follow redirects or use a supplied host.
+    routes = (
+        (r"pobb\.in/", "pobb.in", "/pob/{}"),
+        (r"poe2?\.ninja/(?:poe2/)?pob/", "poe.ninja", "/poe2/pob/raw/{}"),
+        (r"poe2db\.tw/pob/", "poe2db.tw", "/pob/{}/raw"),
+    )
+    for prefix, host, path in routes:
+        match = re.fullmatch(r"https://" + prefix + r"([A-Za-z0-9_-]{1,128})/?", url)
+        if match:
+            break
+    else:
+        raise ValueError("Wklej link HTTPS do buildu PoB2 z pobb.in, poe.ninja lub poe2db.tw. "
+                         "Link do profilu gracza nie jest obsługiwany.")
+
+    conn = HTTPSConnection(host, timeout=10)
+    try:
+        conn.request("GET", path.format(match[1]), headers={"User-Agent": "ExileMind/0.1"})
+        with conn.getresponse() as response:
+            if response.status != 200:
+                raise ValueError(f"{host} zwrócił HTTP {response.status}. Sprawdź link do buildu.")
+            raw = response.read(MAX_CODE_CHARS + 1)
+            if len(raw) > MAX_CODE_CHARS:
+                raise ValueError("Pobrany kod przekracza 2 MiB.")
+    except (OSError, HTTPException) as exc:
+        raise ValueError(f"Nie udało się pobrać buildu z {host}. Sprawdź połączenie.") from exc
+    finally:
+        conn.close()
+    if not raw.isascii() or raw.lstrip().startswith(b"<"):
+        raise ValueError("Serwis nie zwrócił kodu PoB2.")
+    return decode_pob2_code(raw.decode("ascii"))
+
+
 def load_import_payload(source: str | Path) -> tuple[str, str]:
-    """Load XML from a file path, raw XML string, or PoB2 export code. Returns (xml_text, input_kind)."""
+    """Load a file, XML string, PoB2 code or supported share link as (xml_text, input_kind)."""
     if isinstance(source, Path):
         if not source.is_file():
             raise ValueError(f"XML file does not exist: {source}")
@@ -115,5 +150,7 @@ def load_import_payload(source: str | Path) -> tuple[str, str]:
         text, _, _ = parse_and_validate_pob2_xml(source)
         return text, "raw_xml"
 
+    if "://" in s:
+        return _download_build(s.rstrip()), "pob2_link"
     decoded = decode_pob2_code(s)
     return decoded, "pob2_code"
