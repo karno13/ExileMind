@@ -1,0 +1,14 @@
+{
+  "profile": "Piotr-start",
+  "max_active_buttons": 2,
+  "allow_minions": false,
+  "allow_traps": false,
+  "budget": {"amount": 3, "currency": "divine", "confirmed": false},
+  "league": null,
+  "patch": null,
+  "goals": ["mapping", "survival", "sustained_boss_damage"],
+  "runtime_seconds": 28800,
+  "workers": 1,
+  "seed": 42,
+  "allow_paid_api": false
+}

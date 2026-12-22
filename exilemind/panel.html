@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ExileMind | Laboratorium PoB2</title>
+<link rel="stylesheet" href="/panel.css">
+<header><span>◈　ExileMind</span><small id="state">ŁĄCZENIE</small></header>
+<main>
+<small id="version">PATH OF BUILDING 2</small>
+<h1>Optymalizacja builda</h1>
+<div class="bar">
+<div><select id="budget" aria-label="Czas nowej sesji">
+<option value="60">1 minuta</option><option value="600">10 minut</option>
+<option value="3600">1 godzina</option><option value="28800">8 godzin</option></select>
+<button class="load" id="run" disabled>▶ Nowa sesja</button>
+<button id="stop" disabled>Pauza</button>
+<button id="resume" disabled>Wznów</button></div>
+<button id="report" disabled>Zapisz raport ↗</button>
+</div>
+<p role="status" id="message"></p>
+<section>
+<article><small>NAJLEPSZY COMBINED DPS</small><h2 id="score">—</h2><div id="winner"></div></article>
+<article><small>CZAS SESJI</small><h2 id="time">—</h2><progress max="1" value="0" aria-label="Wykorzystany czas"></progress></article>
+</section>
+<div class="results">
+<div class="bar"><strong>Kolejka</strong><span id="saved"></span></div>
+<p id="jobs"></p>
+<div class="bar"><strong>Porównanie wariantów</strong><input type="search" placeholder="Szukaj w czołówce…" aria-label="Szukaj wariantu"></div>
+<div class="scroll"><table><thead><tr><th>Wariant PoB2</th><th>DPS</th><th>vs baza</th><th>Mana/s</th><th>EHP</th></tr></thead><tbody></tbody></table></div>
+<p id="empty"></p>
+</div>
+<p id="session"></p>
+</main>
+<script src="/panel.js"></script>
+</html>
