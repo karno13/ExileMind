@@ -1,5 +1,12 @@
 # Stan prac | 0.1
 
+## 2026-12-22 • E04B | Pierwsza rzeczywista migawka wag afiksów
+
+- Zaimportowano `local/affix_weights.json` do `local/knowledge.sqlite3`. Migawka `cd5806e63af6` obejmuje zwykłą pulę `Wands` z patcha `0.5.0`. Zawiera 185 tierów 29 afiksów. Pochodzenie, wersję, licencję i zakres zapisano w `docs/E04B_SNAPSHOTS.md`.
+- Sprawdzono pobrane pliki względem przypiętej rewizji POE2_HTC. Sumy 41 400 dla prefiksów i 73 000 dla sufiksów zgadzają się z wynikiem porównania źródła z Craft of Exile. Odczyt zwrócił wszystkie 185 zgodnych rekordów, ponowny import dał `unchanged`, a zapytanie o patch `1.0.0` zwróciło `unknown`.
+- `knowledge validate` zaliczyło 8/8 kontroli. `python -m unittest -v tests.test_e04b` zaliczyło 6/6 testów. Migawka ma status `stale` ze względu na historyczną datę źródła. Surowe dane, migawka i SQLite pozostają w ignorowanym `local/`.
+- E04B nadal obejmuje otwarte profile bossów i ceny oraz rozszerzenie pokrycia wag. Następny krok to zweryfikowanie pierwszego profilu bossa z przypiętego eksportu. Polecenie kontrolne dla bieżącej migawki to `.\.venv\Scripts\python.exe -m exilemind knowledge e04b sources affix_weights 0.5.0`.
+
 ## 2026-12-22 • Stała zgoda na samodzielną pracę
 
 Zapisano w `AGENTS.md` stałą zgodę Piotra na samodzielną realizację zadań w granicach ExileMind bez ponownych potwierdzeń, również w kolejnych sesjach. Uprawnienia i zatwierdzenia wymuszane przez środowisko obowiązują zgodnie z mechanizmami narzędzi.

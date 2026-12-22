@@ -44,7 +44,21 @@ $snapshotId = 'identyfikator-z-wyniku-importu'
 
 Zapytanie o wartości wymaga dokładnej wersji gry. Pokazuje najnowsze twierdzenia każdego źródła dla danego klucza, z datą, wersją i flagą konfliktu. Próg oznaczenia `stale` wynosi 2 dni dla cen, 90 dni dla wag i profili bossów oraz 180 dni dla pozostałych typów. Wycofanie migawki usuwa ją z bieżących wyników i zachowuje historię. Powtórny import identycznej migawki jest idempotentny.
 
-Lokalna baza jest zasilona danymi z PoB2 v0.27.0. Import migawek sprawdzono na jawnie syntetycznych danych w tymczasowych bazach testowych. Do uzupełnienia E04B potrzebne są wiarygodne eksporty z wagami, profilami bossów i cenami. Do czasu ich zaimportowania zapytania o te wartości zwracają `unknown`.
+Lokalna baza jest zasilona danymi z PoB2 v0.27.0 i historyczną migawką wag różdżek. Poza zakresem zaimportowanych migawek wartości zwracają `unknown`.
+
+## Pierwsza migawka wag | Wands, patch 0.5.0
+
+Zapisano `local/affix_weights.json` z danymi POE2_HTC przypiętymi do rewizji `e23ba68d62d14086630c6263229490575c9c830e`. Zestaw łączy strukturę RePoE-fork z wagami `DropChance` z poe2db. W tej rewizji dla katalogu `0.5.0` wagi znajdują się w `mods.json`, a przynależność do puli w `base_items.json`. Projekt źródłowy deklaruje AGPL-3.0. Surowe pliki i migawka są przechowywane lokalnie. [Przypięty katalog danych](https://github.com/Dboire9/POE2_HTC/tree/e23ba68d62d14086630c6263229490575c9c830e/data/patches/0.5.0), [licencja źródła](https://github.com/Dboire9/POE2_HTC/blob/e23ba68d62d14086630c6263229490575c9c830e/LICENSE).
+
+Do importu wybrano wyłącznie `items[id=Wands].pools.normal`. Zachowano identyfikatory źródłowe w `affix_id`, klasę `Wands` w `domain` oraz kontekst poziomu i nazwę tieru w `tag` (`normal:<prefix|suffix>:ilvl:<poziom>:<nazwa>`). Data `2026-07-04` pochodzi z pola `generated`. Do formatu UTC wpisano początek tej doby, ponieważ źródło podaje datę bez godziny.
+
+Zaimportowano 185 tierów 29 afiksów, w tym 84 tiery prefiksów i 101 tierów sufiksów. Suma wag prefiksów wyniosła 41 400, a sufiksów 73 000. Obie sumy zgadzają się z historycznym porównaniem autora POE2_HTC z Craft of Exile. Zweryfikowano sumy i kompletność zapisu tej puli. Status wpisów to `external_claim`, a bieżąca świeżość to `stale`. [Porównanie źródła z Craft of Exile](https://github.com/Dboire9/POE2_HTC/blob/e23ba68d62d14086630c6263229490575c9c830e/docs/validation.md#external-cross-check-round-2--amulets--bows--body-armour-2026-07-11).
+
+```powershell
+.\.venv\Scripts\python.exe -m exilemind knowledge e04b sources affix_weights 0.5.0
+```
+
+Wynik CLI ma limit 100 kluczy i sygnalizuje `truncated` dla tej migawki. Odczyt z limitem 500 przez `SnapshotStore.values` potwierdził zgodność wszystkich 185 rekordów z plikiem. Identyfikator migawki to `cd5806e63af6dec98985852b6ef28929b19fffccf6191d5daa32685d7ea2432c`, a SHA-256 pliku to `a5cf631f7b9ab2aacbe57d013ff8ca1d8e3374787e36e3da5fd6e93b35f5a659`.
 
 ## Sprawdzone źródła do dalszej pracy
 
