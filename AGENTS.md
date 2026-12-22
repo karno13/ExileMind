@@ -14,3 +14,12 @@ Pisz do Piotra po polsku. Kod i nazwy techniczne po angielsku. Na początku prze
 Realizuj wskazany etap do mierzalnego rezultatu. Przy blokadzie wykonaj pozostałe niezależne testy. Nie oznaczaj etapu jako ukończonego bez dowodów. Zachowaj kompatybilność z python -m unittest -v. Każda nowa komenda musi mieć test i przykład dla PowerShell. Nie uruchamiaj wielogodzinnej pracy w ramach testów.
 
 Po zadaniu zaktualizuj STATE.md, opisując zmiany, wyniki, ograniczenia i następne polecenie. W odpowiedzi podaj wynik, pliki, testy i jeden następny krok. Nie zapisuj sekretów ani pełnych prywatnych eksportów w dokumentacji.
+
+## Synchronizacja z GitHubem
+
+- Na początku każdej sesji, przed edycją, sprawdź status, gałąź i remote (`git status --short --branch`, `git remote -v`), wykonaj `git fetch origin` i porównaj HEAD z gałęzią śledzoną. Przy czystym katalogu pobierz aktualizację przez `git pull --ff-only`. Nie zaczynaj zmian na nieaktualnej wersji.
+- Zachowaj zmiany użytkownika. Przy konflikcie lub rozbieżnej historii ustal bezpieczny sposób połączenia zmian; nie wykonuj automatycznie reset, clean, stash ani force push.
+- Po każdym zadaniu lub ukończonej zmianie zaktualizuj STATE.md, wykonaj odpowiednie kontrole, przejrzyj diff, dodaj jawnie pliki zadania, utwórz commit i wykonaj `git push` do właściwej gałęzi. Jest to stała zgoda na commit i push zmian w zakresie zadania, bez ponownego potwierdzenia.
+- Po push wykonaj fetch i potwierdź zgodność lokalnego HEAD ze zdalną gałęzią. Podaj wynik synchronizacji i identyfikator commita. Błędy sieci, autoryzacji lub odrzucony push zgłaszaj jako blokadę; nie deklaruj synchronizacji bez dowodu.
+- Jeśli brakuje `.git`, zgłoś brak możliwości weryfikacji i publikacji. Odtwórz checkout właściwego repozytorium z zachowaniem lokalnych plików; nie publikuj całego katalogu jako nowego repozytorium bez przeglądu. Niezależne zmiany dokumentacji można przygotować lokalnie, oznaczając brak synchronizacji.
+- GitHub przechowuje kod, testy i dokumentację. Sekrety, prywatne eksporty oraz ignorowane `local/`, `.venv/` i `vendor/` pozostają poza Git. Klon nie odtwarza lokalnego środowiska ani danych.
