@@ -42,11 +42,14 @@ class PanelTests(unittest.TestCase):
             thread.start()
             try:
                 conn = HTTPConnection(*server.server_address, timeout=3)
-                for path in ("/", "/panel.js", "/panel.css", "/status"):
+                for path in ("/", "/panel.js", "/panel.css", "/ranger.png", "/status"):
                     conn.request("GET", path)
                     response = conn.getresponse()
                     self.assertEqual(response.status, 200)
                     body = response.read()
+                    if path == "/ranger.png":
+                        self.assertEqual(response.getheader("Content-Type").split(";")[0], "image/png")
+                        self.assertTrue(body.startswith(bytes.fromhex("89504e470d0a1a0a")))
                 self.assertEqual(json.loads(body)["rows"], [])
                 from exilemind.characters import CharacterStore
 

@@ -7,7 +7,7 @@ const clock = n => [Math.floor(n / 3600), Math.floor(n / 60) % 60, Math.floor(n)
 
 let data = null
 let pending = false
-let activeTab = 'opt'
+let activeTab = 'characters'
 
 let kbStatus = null
 let kbSearchTimer = null
@@ -15,6 +15,7 @@ let selectedEntityId = null
 let lastKbSnapshotKey = null
 
 function switchTab(tab) {
+  window.scrollTo(0, 0)
   activeTab = tab
   for (const button of document.querySelectorAll('.tab'))
     button.setAttribute('aria-pressed', String(button.id === 'tab-' + tab))
@@ -35,78 +36,153 @@ const char = key => $('char-' + key)
 let currentCharacter, fileXML
 $('tab-characters').onclick = () => switchTab('characters')
 
-function characterDetails(title, value) {
+function setImport(open) {
+  char('import').hidden = !open
+  $('open-import').setAttribute('aria-expanded', String(open))
+  $('open-import').textContent = open ? '× Zamknij import' : '＋ Importuj'
+}
+$('open-import').onclick = () => setImport(char('import').hidden)
+
+function showPane(id) {
+  for (const button of $('subnav').children) {
+    const target = button.getAttribute('aria-controls')
+    button.setAttribute('aria-pressed', String(target === id))
+    $(target).hidden = target !== id
+  }
+}
+for (const button of $('subnav').children)
+  button.onclick = () => showPane(button.getAttribute('aria-controls'))
+
+function element(tag, text, className) {
+  const node = document.createElement(tag)
+  node.textContent = text
+  if (className) node.className = className
+  return node
+}
+
+function characterDetails(title, value, parent = char('report')) {
   const block = document.createElement('details')
   const label = document.createElement('summary')
   label.textContent = title
   const body = document.createElement('pre')
   body.textContent = JSON.stringify(value, null, 2)
   block.append(label, body)
-  char('report').append(block)
+  parent.append(block)
   return block
 }
 
-function showOptimization(rec, measurement) {
+function resistanceChart(metrics) {
+  const chart = element('div', '', 'resists')
+  for (const [key, name] of [['FireResist','Ogień'], ['ColdResist','Zimno'], ['LightningResist','Błyskawice'], ['ChaosResist','Chaos']]) {
+    const value = metrics[key]?.value
+    if (!Number.isFinite(value)) continue
+    const row = element('div', '', key)
+    const bar = document.createElement('progress')
+    bar.max = 100
+    bar.value = Math.max(0, Math.min(100, value))
+    bar.setAttribute('aria-label', name)
+    row.append(element('span', name), bar, element('b', number(value) + '%'))
+    chart.append(row)
+  }
+  return chart
+}
+
+function showOptimization(rec, measurement, metrics) {
   const r = rec.rankings
   const root = char('report')
-  function line(text, tag = 'p') {
-    const el = document.createElement(tag)
-    el.textContent = text
-    root.append(el)
-  }
   const pct = n => n == null ? 'brak danych' : (n > 0 ? '+' : '') + number(n) + '%'
-  line('Optymalizacja · ' + r.skill + ' · grupa ' + r.group + ' · v' + rec.version_num, 'h3')
   if (r.measurement_id !== measurement.measurement_id) {
-    line('Od tego porównania wykonano nowy pomiar. Uruchom optymalizację ponownie.')
+    root.append(element('p', 'Od tego porównania wykonano nowy pomiar. Uruchom optymalizację ponownie.'))
     return
   }
-  if (r.gaps.length) {
-    line('Wynik częściowy. PoB2 pomija część efektów, co może zmienić kolejność wariantów.', 'strong')
-    characterDetails('Pominięte efekty (' + r.gaps.length + ')', r.gaps)
-  }
   const best = rec.recommendations[0]
+  const lead = element('div', '', 'suggestion')
+  root.append(lead)
+  const copy = element('div', '')
+  lead.append(copy)
+  copy.append(element('small', 'Najlepsza zamiana  /  ' + r.skill + '  ·  v' + rec.version_num))
   if (best) {
-    line('Do sprawdzenia w grze · ' + best.old + ' → ' + best.candidate + ' · ' +
-      number(best.dps) + ' DPS (' + pct(best.gain) + ')', 'h3')
-    line('PoB2 powtórzył wynik po ponownym imporcie. Sprawdź dostępność gema i warunki jego działania.')
-  } else if (!r.supports) line('Ta grupa nie ma aktywnych supportów do wymiany.')
-  else if (!r.candidates.length) line('Brak kandydatów. Sprawdź import lokalnej bazy wiedzy i wybraną grupę.')
-  else line(r.tested ? 'Wśród zmierzonych zamian brak potwierdzonego wzrostu DPS.' :
-    'Nie udało się potwierdzić żadnej zamiany. Sprawdź szczegóły prób.')
-  line('Diagnoza obecnej wersji', 'h3')
-  for (const item of r.diagnosis) line(item)
-  line('Pojedyncze zamiany · ' + r.tested + ' pomiarów · ' + r.rejected.length +
-    ' odrzuconych · ' + r.failed.length + ' grup prób z błędem', 'h3')
+    copy.append(element('h3', best.old + '  →  ' + best.candidate),
+      element('p', 'Wynik powtórzony w PoB2. Sprawdź dostępność i warunki działania gema w grze.'))
+    const change = element('div', '', 'change')
+    change.append(element('b', pct(best.gain)), element('span', number(best.dps) + ' DPS'))
+    lead.append(change)
+  } else copy.append(element('p', !r.supports ? 'Brak aktywnych supportów do wymiany.' :
+    !r.candidates.length ? 'Brak kandydatów. Sprawdź bazę wiedzy i grupę.' :
+    r.tested ? 'Brak potwierdzonego wzrostu DPS.' : 'Nie udało się potwierdzić zamiany. Sprawdź szczegóły prób.'))
+  if (r.gaps.length) {
+    characterDetails('Wynik częściowy · PoB2 pomija efekty (' + r.gaps.length + '). Kolejność może się zmienić.', r.gaps, lead)
+  }
+  const grid = element('div', '', 'analysis')
+  root.append(grid)
+  const ranking = element('div', '', 'results')
+  const side = element('div', '', 'results')
+  grid.append(ranking, side)
+  ranking.append(element('h3', 'Ranking zamian'), element('p',
+    r.tested + ' pomiarów  ·  ' + r.rejected.length + ' odrzuconych  ·  ' + r.failed.length + ' grup z błędem'))
+  side.append(element('h3', 'Diagnoza buildu'))
+  side.append(resistanceChart(metrics))
+  for (const item of r.diagnosis) side.append(element('p', item))
   if (r.tested) {
-    line('Każdy wiersz porównuje jedną zmianę z oryginałem. Nie sumuj zysków. Ranking według Combined DPS pomija ceny.')
     const table = document.createElement('table')
-    function row(values, gain) {
-      const tr = table.insertRow()
-      for (const v of values) tr.insertCell().textContent = v
-      if (gain) tr.cells[2].className = gain > 0 ? 'gain' : 'loss'
+    const head = table.createTHead().insertRow()
+    for (const name of ['Zamiana', 'DPS', 'Δ DPS', 'Δ Mana/s', 'Δ EHP']) head.append(element('th', name))
+    const body = table.createTBody()
+    const filters = element('div', '', 'filters')
+    const choices = [
+      ['Wszystkie', () => true],
+      ['Wzrost DPS', v => v.gain > 0],
+      ['Bez wzrostu kosztu many', v => v.mana != null && v.mana <= 0]
+    ]
+    for (const [label, include] of choices) {
+      const button = element('button', label)
+      filters.append(button)
+      button.onclick = () => {
+        for (const b of filters.children) b.setAttribute('aria-pressed', String(b === button))
+        body.replaceChildren()
+        for (const v of r.ranking.filter(include)) {
+          const tr = body.insertRow()
+          for (const val of [v.old + ' → ' + v.candidate, number(v.dps), pct(v.gain), pct(v.mana), pct(v.ehp)])
+            tr.insertCell().textContent = val
+          if (v.gain) tr.cells[2].className = v.gain > 0 ? 'gain' : 'loss'
+        }
+        if (!body.rows.length) {
+          const cell = body.insertRow().insertCell()
+          cell.colSpan = 5
+          cell.textContent = 'Brak zamian spełniających warunek.'
+        }
+      }
     }
-    row(['Zamiana', 'DPS', 'Zmiana DPS', 'Mana/s', 'Efektywne zdrowie'])
-    for (const v of r.ranking)
-      row([v.old + ' → ' + v.candidate, number(v.dps), pct(v.gain), pct(v.mana), pct(v.ehp)], v.gain)
+    ranking.append(filters)
+    filters.firstChild.click()
     const wrap = document.createElement('div')
     wrap.className = 'swap-results'
     wrap.append(table)
-    root.append(wrap)
+    ranking.append(wrap, element('p', 'Każda zamiana dotyczy oryginału. Nie sumuj zysków. Ranking pomija ceny.'))
   }
-  line('Plan rozwoju · do 10 punktów pasywnych', 'h3')
+  characterDetails('Szczegóły prób i odrzucenia', r, ranking)
+  side.append(element('h3', 'Rozwój · do 10 pkt'))
+  const line = text => side.append(element('p', text))
   line('Sprzęt i drzewko to wskazówki bez pomiaru zmian w PoB2. Ścieżki są alternatywne.')
   if (!r.paths.length) line('Brak dopasowanych ścieżek w lokalnej bazie.')
   for (const p of r.paths.slice(0, 3)) {
     line(p.name + ' · ' + p.point_cost + ' pkt · ' + p.stats.join(' · '))
     line('Kolejne węzły · ' + p.path_node_ids.join(' → '))
   }
-  characterDetails('Szczegóły prób i odrzucenia', r)
 }
 
 function showCharacter({rows, character: c, version, choice, resolved, measurement: m}) {
+  if (!c || !currentCharacter) setImport(!c)
   currentCharacter = c
-  if (!currentCharacter || !char('import').dataset.loaded) char('import').open = !c
-  char('import').dataset.loaded = 'true'
+  char('list').hidden = !c
+  $('open-import').hidden = !c
+  char('title').textContent = c?.display_name || 'Moje postacie'
+  char('summary').textContent = c ? [c.class_name, c.ascendancy_name, 'Poziom ' + (c.character_level ?? '—')].filter(Boolean).join('   /   ') : 'Biblioteka lokalna'
+  char('skill').textContent = m ? m.intelligence.skills.main_skill.name + '   ·   Grupa ' + m.intelligence.selected_group + '   ·   v' + version :
+    c ? 'Wybierz grupę i uruchom analizę PoB2' : 'Wczytaj build z Path of Building 2'
+  showPane('char-report')
+  const stats = char('stats')
+  stats.replaceChildren()
   char('detail').hidden = !c
   char('report').replaceChildren()
   char('swap').hidden = true
@@ -120,7 +196,7 @@ function showCharacter({rows, character: c, version, choice, resolved, measureme
       const value = document.createElement('h2')
       label.textContent = title
       value.textContent = number(metrics[key]?.value)
-      card.append(label, value)
+      card.append($('emblems').content.getElementById('icon-' + key).cloneNode(true), label, value)
       overview.append(card)
     }
     char('report').append(overview)
@@ -129,19 +205,24 @@ function showCharacter({rows, character: c, version, choice, resolved, measureme
     char('hypotheses').replaceChildren(...(m.intelligence.knowledge?.support_hypotheses || []).map(s => new Option(s, s)))
     char('swap').hidden = !supports.length
     const rec = c.latest_recommendations
-    if (rec?.rankings?.kind === 'automatic') showOptimization(rec, m)
+    if (rec?.rankings?.kind === 'automatic') showOptimization(rec, m, metrics)
     else if (rec) characterDetails('Ostatni wynik wymiany · Combined DPS', rec).open = true
+    else char('report').append(element('p', 'Wybierz „Zoptymalizuj”, aby porównać zamiany supportów dla tej grupy.', 'results'))
   }
+  char('add-version').hidden = !c
   char('version').disabled = !c
   if (!c) return
   char('list').replaceChildren(...rows.map(r => new Option(
     (r.is_active ? '★ ' : '') + r.display_name + (r.status === 'archived' ? ' (archiwum)' : ''), r.character_id)))
   char('list').value = c.character_id
   char('archive').textContent = c.status === 'archived' ? 'Przywróć' : 'Archiwizuj'
-  char('summary').textContent = ['Aktualna v' + c.current_version_num, c.class_name, c.ascendancy_name,
-    'poziom ' + c.character_level, 'ostatnia analiza ' + (c.last_analyzed_utc || '—')].join(' · ')
   for (const key of ['version', 'other']) {
-    char(key).replaceChildren(...c.versions.map(v => new Option('v' + v.version_num + ' · ' + v.created_utc, v.version_num)))
+    char(key).replaceChildren(...c.versions.map(v => {
+      const label = 'v' + v.version_num + (key === 'other' ? ' · ' + v.created_utc : '')
+      const option = new Option(label, v.version_num)
+      option.title = v.created_utc
+      return option
+    }))
   }
   char('version').value = version
   char('other').value = c.versions.find(v => v.version_num !== version)?.version_num ?? version
@@ -149,19 +230,20 @@ function showCharacter({rows, character: c, version, choice, resolved, measureme
   char('group').replaceChildren(new Option(choice.is_ambiguous ? 'Wybierz główną grupę' : 'Automatycznie · #' + resolved, ''),
     ...choice.candidates.map(g => new Option('#' + g.group_index + ' ' + g.primary_gem + ' ' + g.label, g.group_index)))
   char('group').value = c.preferences.main_socket_group_override ?? m?.intelligence.selected_group ?? ''
-  characterDetails('Historia wersji, eksperymenty i dane postaci', c)
+  const detail = (title, value) => characterDetails(title, value, stats)
+  detail('Historia wersji, eksperymenty i dane postaci', c)
   if (!m) return
   const heading = document.createElement('h3')
   heading.textContent = [m.intelligence.skills.main_skill.name, 'grupa ' + m.intelligence.selected_group,
     ...m.intelligence.archetypes.map(a => a.label), m.created_utc].join(' · ')
-  char('report').append(heading)
-  characterDetails('Archetypy i dowody', m.intelligence.archetypes)
-  characterDetails('Analiza buildu i dopasowania bazy wiedzy', m.intelligence)
-  characterDetails('Zasoby, obrażenia i ochrona', m.stats.derived)
-  characterDetails('Pokrycie, ostrzeżenia i nieobsługiwane modyfikatory',
+  stats.prepend(heading, resistanceChart({...m.stats.defence, ...m.stats.resources}))
+  detail('Archetypy i dowody', m.intelligence.archetypes)
+  detail('Analiza buildu i dopasowania bazy wiedzy', m.intelligence)
+  detail('Zasoby, obrażenia i ochrona', m.stats.derived)
+  detail('Pokrycie, ostrzeżenia i nieobsługiwane modyfikatory',
     [m.stats.coverage, m.stats.warnings, m.stats.unsupported_mods])
   for (const domain of ['offence', 'defence', 'resources', 'utility']) {
-    const block = characterDetails({offence:'Atak', defence:'Obrona', resources:'Zasoby', utility:'Użyteczność'}[domain], null)
+    const block = detail({offence:'Atak', defence:'Obrona', resources:'Zasoby', utility:'Użyteczność'}[domain], null)
     const grid = document.createElement('table')
     block.lastChild.replaceWith(grid)
     const header = grid.insertRow()
@@ -206,13 +288,14 @@ async function characterAction(action) {
       setTimeout(() => URL.revokeObjectURL(link.href), 5000)
     } else if (action === 'compare') {
       const block = characterDetails('v' + version + ' → v' + payload.other, result)
+      showPane('char-report')
       char('report').prepend(block)
       block.open = true
     } else {
       showCharacter(result)
       if (action === 'optimize') char('report').scrollIntoView({block: 'start'})
       if (payload.source) {
-        char('import').open = false
+        setImport(false)
         fileXML = undefined
         char('file').value = char('source').value = char('name').value = ''
         updateProfileHint()
@@ -582,6 +665,7 @@ $('kb-search').oninput = () => {
   kbSearchTimer = setTimeout(runKnowledgeSearch, 220)
 }
 
+characterAction('list')
 refresh()
 setInterval(() => {
   refresh()

@@ -5,68 +5,74 @@
 <title>ExileMind | Laboratorium PoB2 &amp; Knowledge Base</title>
 <link rel="stylesheet" href="/panel.css">
 <header>
-  <span><b aria-hidden="true">◈</b> ExileMind</span>
+  <div class="brand">
+    <svg viewBox="0 0 48 52" aria-hidden="true"><path d="M24 2L45 26 24 50 3 26Z M5 10L24 40 43 10 24 22Z M24 2V22 M10 34H38"/></svg>
+    ExileMind
+  </div>
   <nav class="tabs" aria-label="Widoki panelu">
-    <button type="button" id="tab-opt" aria-pressed="true" class="tab active">Optymalizacja</button>
-    <button type="button" id="tab-kb" aria-pressed="false" class="tab">Baza wiedzy</button>
-    <button type="button" id="tab-characters" aria-pressed="false" class="tab">Moje postacie</button>
+    <small>Pracownia</small>
+    <button id="tab-characters" aria-pressed="true" class="tab active">
+      <svg viewBox="0 0 24 24"><path d="M3 16L5 8Q12 -3 19 8L21 16 15 21 16 13 19 11 12 8 5 11 8 13 9 21Z"/></svg>Moje postacie
+    </button>
+    <button id="tab-opt" aria-pressed="false" class="tab">
+      <svg viewBox="0 0 24 24"><path d="M3 20V12M9 20V8M15 20V13M21 20V4M2 8L9 3 15 8 21 2"/></svg>Optymalizacja
+    </button>
+    <button id="tab-kb" aria-pressed="false" class="tab">
+      <svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 4V19Q7 18 12 21Q17 18 22 19V4Q17 3 12 6V21"/></svg>Baza wiedzy
+    </button>
   </nav>
-  <small id="state">ŁĄCZENIE</small>
+  <div class="engine"><small>Sesja obliczeń</small><div id="state">Łączenie…</div></div>
 </header>
+<template id="emblems">
+  <svg id="icon-CombinedDPS" viewBox="0 0 48 48"><path d="M14 28L36 6 44 4 42 12 20 34Z M10 22L26 38 M14 32L5 41 8 44 17 35 M19 29L38 10 M8 5L10 12 17 19 21 15 14 8Z M28 33L33 28 44 40 40 44Z M24 37L37 24"/></svg>
+  <svg id="icon-Life" viewBox="0 0 48 48"><path d="M24 43L5 22Q0 10 12 6Q19 4 24 12Q29 4 36 6Q48 10 43 22Z M5 22H16L21 16 26 30 30 22H43 M24 12V18 M24 43V33"/></svg>
+  <svg id="icon-TotalEHP" viewBox="0 0 48 48"><path d="M24 3L43 10Q42 35 24 45Q6 35 5 10Z M24 9L37 14Q36 30 24 38Q12 30 11 14Z M24 9V38 M11 14L24 24 37 14"/></svg>
+</template>
 <main>
-  <svg class="orbit" aria-hidden="true" viewBox="-200 -70 400 140" fill="none" stroke="currentColor">
-    <g opacity=".42">
-      <circle r="114"/><circle r="94" stroke-dasharray="2 6"/><circle r="74"/>
-      <path d="M-200 0H200 M-120 -70L120 70 M-120 70L120 -70 M0 -70V70 M-114 0L0 -58 114 0 0 58Z"/>
-    </g>
-    <path d="M0 -58L35 0 0 58 -35 0Z M0 -40L24 0 0 40 -24 0Z"/>
-    <g fill="currentColor"><path d="M0 -32L5 -6 21 0 5 6 0 32 -5 6 -21 0 -5 -6Z"/>
-      <circle cx="-114" r="4"/><circle cx="114" r="4"/><circle cx="-74" r="2"/><circle cx="74" r="2"/>
-    </g>
-  </svg>
-  <div id="view-characters" hidden>
-    <small>Biblioteka lokalna</small>
-    <h1>Moje postacie</h1>
+  <div id="view-characters">
     <fieldset id="char-controls">
-      <details id="char-import" open>
-        <summary>Import postaci lub nowej wersji</summary>
+      <div class="toolbar">
+        <select id="char-list" aria-label="Postać" hidden></select>
+        <button hidden id="open-import" aria-controls="char-import" aria-expanded="true">＋ Importuj</button>
+      </div>
+      <div class="hero">
+        <small id="char-summary">Biblioteka lokalna</small>
+        <h1 id="char-title">Moje postacie</h1>
+        <div id="char-skill">Wczytaj build z Path of Building 2</div>
+      </div>
+      <div id="char-import" class="results">
+        <h3>Import postaci lub nowej wersji</h3>
         <textarea id="char-source" rows="3" aria-label="Eksport PoB2" placeholder="Wklej link do buildu, kod PoB2 lub upuść tu XML do 8 MiB"></textarea>
         <div class="chip-row">
           <input id="char-file" type="file" accept=".xml" aria-label="Plik XML">
           <input id="char-name" aria-label="Nazwa nowej postaci" placeholder="Nazwa nowej postaci">
           <button class="load" data-char="import">Importuj postać</button>
-          <button data-char="version">Dodaj wersję do wybranej</button>
+          <button id="char-add-version" hidden data-char="version">Dodaj wersję do wybranej</button>
         </div>
         <small>Linki do buildów PoB2 z pobb.in, poe.ninja i poe2db.tw wymagają internetu. Z profilu poe.ninja skopiuj kod PoB2, jeśli jest dostępny.</small>
         <div id="char-profile" hidden>
           <a target="_blank" rel="noopener noreferrer">Otwórz profil poe.ninja ↗</a>
           i zastąp adres kodem eksportu Path of Building lub wybierz XML z PoB2.
         </div>
-      </details>
+      </div>
       <div id="char-detail" hidden>
-        <div class="chip-row">
-          <select id="char-list" aria-label="Postać"></select>
-        </div>
-        <p id="char-summary"></p>
-        <details><summary>Zarządzaj postacią</summary>
-        <div class="chip-row">
-          <button data-char="activate">Ustaw aktywną</button>
-          <button data-char="rename">Zmień nazwę</button>
-          <button data-char="duplicate">Duplikuj wersję</button>
-          <button data-char="archive" id="char-archive"></button>
-          <button data-char="delete">Usuń</button>
-        </div>
-        </details>
-        <div class="chip-row">
+        <div class="actions">
           <label>Wersja <select id="char-version"></select></label>
+          <label>Grupa umiejętności <select id="char-group"></select></label>
+          <button data-char="analyze">Analizuj w PoB2</button>
+          <button data-char="optimize">✦ Zoptymalizuj</button>
+        </div>
+        <nav id="subnav" aria-label="Sekcje postaci">
+          <button aria-pressed="true" aria-controls="char-report">Przegląd</button>
+          <button aria-pressed="false" aria-controls="char-stats">Statystyki</button>
+          <button aria-pressed="false" aria-controls="char-lab">Porównania i ustawienia</button>
+        </nav>
+        <div id="char-lab" class="results" hidden>
+          <h3>Wersje postaci</h3>
+        <div class="chip-row">
           <button data-char="export">Pobierz XML</button>
           <label>Porównaj z <select id="char-other"></select></label>
           <button data-char="compare">Porównaj</button>
-        </div>
-        <div class="chip-row">
-          <select id="char-group" aria-label="Główna grupa"></select>
-          <button data-char="analyze">Analizuj w PoB2</button>
-          <button data-char="optimize">Zoptymalizuj moją postać</button>
         </div>
         <details id="char-swap" hidden>
           <summary>Przetestuj pojedynczą zamianę supportu</summary>
@@ -80,14 +86,28 @@
           <textarea id="char-prefs" rows="12"></textarea>
           <button data-char="preferences">Zapisz preferencje</button>
         </details>
+        <details><summary>Zarządzaj postacią</summary>
+        <div class="chip-row">
+          <button data-char="activate">Ustaw aktywną</button>
+          <button data-char="rename">Zmień nazwę</button>
+          <button data-char="duplicate">Duplikuj wersję</button>
+          <button data-char="archive" id="char-archive"></button>
+          <button data-char="delete">Usuń</button>
+        </div>
+        </details>
+        </div>
       </div>
     </fieldset>
     <p id="char-status" role="status"></p>
     <div id="char-report"></div>
+    <div id="char-stats" class="results" hidden></div>
   </div>
-  <div id="view-opt">
-    <small id="version">PATH OF BUILDING 2</small>
-    <h1>Optymalizacja builda</h1>
+  <div id="view-opt" hidden>
+    <div class="hero">
+      <small id="version">PATH OF BUILDING 2</small>
+      <h1>Optymalizacja</h1>
+      <div>Sesje obliczeń i ranking wariantów PoB2</div>
+    </div>
     <div class="bar">
       <div>
         <select id="budget" aria-label="Czas nowej sesji">
@@ -118,8 +138,11 @@
   </div>
 
   <div id="view-kb" hidden>
+    <div class="hero">
     <small id="kb-version">POB2 KNOWLEDGE DATABASE • E04A</small>
-    <h1>Baza wiedzy PoE 2</h1>
+    <h1>Baza wiedzy</h1>
+    <div>Umiejętności, przedmioty i powiązania w PoE 2</div>
+    </div>
     <div class="bar">
       <div>
         <button class="load" id="kb-import">⟳ Importuj / Odśwież z vendor/pob2</button>

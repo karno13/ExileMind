@@ -1,4 +1,13 @@
 # Stan prac | 0.1
+
+## 2026-12-22 • Nowy pulpit postaci
+
+Panel otwiera Moje postacie. Dodano boczną nawigację, lokalną ilustrację ranger.png, ikony SVG, podział raportu i ustawień, wykres odporności i filtry rankingu. Ilustracja jest wspólnym motywem, niezależnym od klasy. Obliczenia bez zmian.
+
+Przeszły 22 testy (panel, e05a, build_links, advisor, e04b i test HTTP bazy wiedzy E04A), node --check oraz ponownie dwa testy panelu po korekcie pustej biblioteki. Edge bez okna przy 492, 876 i 1416 px bez poziomego przepełnienia strony. Zapisany częściowy raport Ice Shot dał 12 wierszy, 4 ze wzrostem DPS, 8 bez wzrostu kosztu many. Sprawdzono także symulację pustej biblioteki. Nie wykonywano nowej optymalizacji ani testu na fizycznym telefonie.
+
+Następny krok po zamknięciu starego serwera to `.\start_panel.cmd` i sprawdzenie filtrów w Przeglądzie.
+
 ## 2026-12-22 • Panel do testów
 
 Odświeżono trzy zakładki, nawigację, tabele i statusy. Moje postacie pokazują Combined DPS, życie i TotalEHP z pomiaru, a import, zarządzanie i szczegóły można zwinąć. Kreska oznacza brak wartości. Bez zmian w obliczeniach.

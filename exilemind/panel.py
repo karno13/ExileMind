@@ -271,6 +271,7 @@ class Handler(BaseHTTPRequestHandler):
         files = {
             "/": ("panel.html", "text/html"),
             "/panel.js": ("panel.js", "text/javascript"),
+            "/ranger.png": ("ranger.png", "image/png"),
             "/panel.css": ("panel.css", "text/css"),
         }
         if route not in files:
