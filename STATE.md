@@ -1,5 +1,11 @@
 # Stan prac | 0.1
 
+## 2026-12-22 • Stała zgoda na samodzielną pracę
+
+Zapisano w `AGENTS.md` stałą zgodę Piotra na samodzielną realizację zadań w granicach ExileMind bez ponownych potwierdzeń, również w kolejnych sesjach. Uprawnienia i zatwierdzenia wymuszane przez środowisko obowiązują zgodnie z mechanizmami narzędzi.
+Sprawdzono diff i format dokumentacji. Weryfikacja obejmuje wyłącznie dokumentację.
+Następny krok E04B to zweryfikowanie pierwszej rzeczywistej migawki wag i uruchomienie `.\.venv\Scripts\python.exe -m exilemind knowledge e04b snapshot-import local/affix_weights.json`.
+
 ## 2026-12-22 • E04B | Import migawek offline i weryfikacja grafu
 
 - Zachowano zastane zmiany E04B. Migracja `v4` dodaje migawki JSON/CSV z wersją gry, pochodzeniem, historią, wykrywaniem sprzecznych wartości i wycofaniem. Dodano przykłady w `docs/E04B_SNAPSHOTS.md`.
