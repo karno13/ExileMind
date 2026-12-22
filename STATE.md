@@ -94,3 +94,9 @@ Dopisz datę, etap, środowisko, polecenia, wyniki, ścieżki dowodów, otwarte 
   1. Fizyczne zamknięcie okna edytora VS Code podczas trwającej próby `10 min` uruchomionej przez `.\.venv\Scripts\python.exe -m exilemind run --budget-seconds 600 --spawn-window` (lub `start_night_run.cmd 600`).
   2. Docelowa 8-godzinna sesja nocna (`28800 s`): `.\.venv\Scripts\python.exe -m exilemind run --budget-seconds 28800 --spawn-window` (weryfikacja braku przejścia komputera w stan uśpienia powyżej 30-minutowego progu `STANDBYIDLE AC = 1800 s` pod aktywnym `SetThreadExecutionState`).
 - **Następne polecenie:** `.\.venv\Scripts\python.exe -m exilemind status` (lub próba 10-minutowa poza VS Code: `.\.venv\Scripts\python.exe -m exilemind run --budget-seconds 600 --spawn-window`).
+
+### 2026-12-22 • Repozytorium Git i publikacja na GitHub (`karno13/ExileMind`)
+- **Zmiany:** Na prośbę użytkownika usunięto zakaz publikacji projektu z `AGENTS.md`, skonfigurowano autora commitów (`karno13 <287625720+karno13@users.noreply.github.com>`), zainicjalizowano lokalne repozytorium Git na gałęzi `main` i podpięto zdalne `origin` (`https://github.com/karno13/ExileMind.git`).
+- **Wyniki:** Utworzono początkowy commit `280622d` (41 plików źródłowych, testów i dokumentacji) i wypchnięto gałąź `main` do `https://github.com/karno13/ExileMind` (`main -> origin/main`). Katalogi `local/`, `.venv/`, `vendor/`, `__pycache__/` oraz pliki `.env*` i `*.sqlite*` pozostały wykluczone przez `.gitignore` (brak sekretów i prywatnych eksportów w historii Git).
+- **Ograniczenia:** Świeży klon repozytorium z GitHuba wymaga lokalnego odtworzenia `.venv` (Python 3.12) oraz pobrania przypiętego `PathOfBuilding-PoE2 v0.27.0` + runtime `LuaJIT` do `vendor/pob2` przed uruchomieniem komend `exilemind` (`doctor` weryfikuje kompletność środowiska).
+- **Następne polecenie:** `git status` (lub `.\.venv\Scripts\python.exe -m exilemind doctor` przy weryfikacji środowiska).
