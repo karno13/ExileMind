@@ -125,8 +125,16 @@ Dopisz datę, etap, środowisko, polecenia, wyniki, ścieżki dowodów, otwarte 
 - **Ograniczenia:** Dane odzwierciedlają wyłącznie lokalny `PoB2 v0.27.0` (`poe2_pob_target_0_1_tree_1_0`, brak potwierdzonego numeru patcha klienta GGG, `11` pustych plików-placeholderów unikatów/modyfikatorów w upstreamie, częściowe pokrycie `SkillStatMap`/`ModParser` dla części nowych mechanik PoE2, pozostałości PoE1 w `Bosses.lua`/`Pantheons.lua`, brak cen rynkowych i liczbowych wag losowania afiksów).
 - **Następne polecenie:** `.\.venv\Scripts\python.exe -m exilemind knowledge status` (lub uruchomienie panelu z zakładką Knowledge Base: `.\.venv\Scripts\python.exe -m exilemind.panel`).
 
+## 2026-12-22 • Zasada synchronizacji GitHub
 
-## 2026-12-22 • Publikacja zasad synchronizacji
+Dodano w AGENTS.md sprawdzanie aktualności przed pracą oraz commit, push i potwierdzenie zgodności po każdym zadaniu, ze stałą zgodą użytkownika na publikację zmian zadania.
+Weryfikacja: katalog nie ma `.git`; status i remote zwracają `not a git repository`. Zmiany pozostają lokalne. Sprawdzono zapis reguł; kod aplikacji bez zmian, testów aplikacji nie uruchamiano.
+Następny krok: odtworzyć checkout https://github.com/karno13/ExileMind.git z zachowaniem lokalnych plików, porównać zmiany i opublikować dokumentację.
+Publikacja zasad na GitHubie potwierdzona: commit 891157f8e1b81e31c20c314dec535cbc4192ceae. Lokalny git clone zablokowany: brak połączenia z github.com:443; katalog nadal bez .git. Następny krok: odtworzenie checkoutu po przywróceniu sieci.
 
-Dodano w AGENTS.md obowiązkową aktualizację przed pracą oraz commit i publikację po każdym zadaniu. Commit zasad: 891157f8e1b81e31c20c314dec535cbc4192ceae. Publikacja przez konektor GitHub, ponieważ lokalny git clone nie mógł połączyć się z github.com:443. Obecny katalog nadal nie ma .git; zgodność całego katalogu z repozytorium pozostaje niezweryfikowana. Kontrole obejmują odczyt dokumentacji z GitHuba; kod aplikacji bez zmian, testów aplikacji nie uruchamiano.
-Następny krok w PowerShell po przywróceniu dostępu sieciowego: `git clone https://github.com/karno13/ExileMind.git ..\ExileMind-checkout`, następnie porównanie lokalnych plików z checkoutem przed przeniesieniem zmian.
+## 2026-12-22 • Odtworzenie lokalnego repozytorium Git
+
+Odtworzono metadane `.git` w istniejącym katalogu bez nadpisywania plików roboczych. Pobrano historię z `https://github.com/karno13/ExileMind.git`, ustawiono `main` i śledzenie `origin/main` na bazie commita `b4c34abb87b8bbcc44625cd2b5c65798245387ff`.
+Porównanie wszystkich śledzonych plików wykazało wyłącznie wcześniejszą lokalną różnicę w `STATE.md`; zachowano ją. Kod, testy, konfiguracja i pozostała dokumentacja są zgodne ze zdalną bazą. Nie ma śledzonych plików w `local/`, `.venv/` ani `vendor/`.
+Kontrole: `git diff --name-status`, `git diff --check`, sprawdzenie gałęzi i remote. Testów aplikacji nie uruchamiano, ponieważ zmiana obejmuje metadane Git i dokumentację; lokalny katalog nie zawiera `.venv/` ani `vendor/`. Dostęp sieciowy Git działa poza piaskownicą.
+Następne polecenie w PowerShell: `git status --short --branch`. Odtworzenie środowiska Python i PoB2 pozostaje osobnym zadaniem; Git nie odtwarza lokalnych danych.
