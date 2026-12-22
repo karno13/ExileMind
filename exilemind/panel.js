@@ -1,73 +1,350 @@
 const $ = id => document.getElementById(id)
-const search = document.querySelector('input')
-const actions = ['run','stop','resume','report']
-const number = n => n == null ? 'unknown' : n.toLocaleString('pl-PL',{maximumFractionDigits:2})
-const clock = n => [Math.floor(n/3600), Math.floor(n/60)%60, Math.floor(n)%60]
-  .map(x=>String(x).padStart(2,'0')).join(':')
-let data, pending = false
+const optSearch = $('opt-search')
+const actions = ['run', 'stop', 'resume', 'report']
+const number = n => n == null ? 'unknown' : n.toLocaleString('pl-PL', { maximumFractionDigits: 2 })
+const clock = n => [Math.floor(n / 3600), Math.floor(n / 60) % 60, Math.floor(n) % 60]
+  .map(x => String(x).padStart(2, '0')).join(':')
 
-function table(){
-  const body = document.querySelector('tbody')
+let data = null
+let pending = false
+let activeTab = 'opt'
+
+let kbStatus = null
+let kbSearchTimer = null
+let selectedEntityId = null
+let lastKbSnapshotKey = null
+
+function switchTab(tab) {
+  activeTab = tab
+  $('view-opt').hidden = tab !== 'opt'
+  $('view-kb').hidden = tab !== 'kb'
+  $('tab-opt').classList.toggle('active', tab === 'opt')
+  $('tab-kb').classList.toggle('active', tab === 'kb')
+  if (tab === 'kb') refreshKnowledge(true)
+}
+
+$('tab-opt').onclick = () => switchTab('opt')
+$('tab-kb').onclick = () => switchTab('kb')
+
+function table() {
+  const body = $('opt-tbody')
   body.replaceChildren()
-  const base = data?.rows.find(r=>r.is_baseline)?.combined_dps
-  for(const r of data?.rows || []){
-    if(!r.is_baseline && !r.candidate_label.toLowerCase().includes(search.value.toLowerCase())) continue
+  const base = data?.rows.find(r => r.is_baseline)?.combined_dps
+  for (const r of data?.rows || []) {
+    if (!r.is_baseline && !r.candidate_label.toLowerCase().includes(optSearch.value.toLowerCase())) continue
     const row = body.insertRow()
     row.insertCell().textContent = r.is_baseline ? 'Baza' : r.candidate_label
     row.insertCell().textContent = number(r.combined_dps)
     const delta = row.insertCell()
-    const pct = base ? 100*(r.combined_dps/base-1) : null
-    delta.textContent = pct == null ? 'unknown' : (pct>0?'+':'')+number(pct)+'%'
-    delta.className = pct>0?'gain':pct<0?'loss':''
+    const pct = base ? 100 * (r.combined_dps / base - 1) : null
+    delta.textContent = pct == null ? 'unknown' : (pct > 0 ? '+' : '') + number(pct) + '%'
+    delta.className = pct > 0 ? 'gain' : pct < 0 ? 'loss' : ''
     row.insertCell().textContent = number(r.mana_per_sec)
     row.insertCell().textContent = number(r.total_ehp)
   }
   $('empty').textContent = !body.rows.length ? 'Brak wyników.' :
-    search.value && !body.querySelector('tr:nth-child(2)') && base ? 'Brak pasujących wariantów.' :
-    'Baza i maksymalnie 10 najlepszych wariantów według Combined DPS.'
+    optSearch.value && !body.querySelector('tr:nth-child(2)') && base ? 'Brak pasujących wariantów.' :
+      'Baza i maksymalnie 10 najlepszych wariantów według Combined DPS.'
 }
-search.oninput = table
+optSearch.oninput = table
 
-function render(){
-  const {run:r, jobs:j, best_variant:b, busy, active_process, stop_requested} = data
-  const states = {completed:'Zakończono',stopped:'Wstrzymano',paused:'Pauza',failed:'Błąd',running:'Przerwano'}
-  $('state').textContent = busy ? (stop_requested?'Zatrzymywanie':'Obliczenia') :
+function render() {
+  const { run: r, jobs: j, best_variant: b, busy, active_process, stop_requested } = data
+  const states = { completed: 'Zakończono', stopped: 'Wstrzymano', paused: 'Pauza', failed: 'Błąd', running: 'Przerwano' }
+  $('state').textContent = busy ? (stop_requested ? 'Zatrzymywanie' : 'Obliczenia') :
     data.exit_code ? 'Błąd · sprawdź local/panel.log' : states[r?.status] || r?.status || 'Gotowy'
-  $('version').textContent = 'PoB2  /  '+(r?.pob_version ?? 'unknown')
+  $('version').textContent = 'PoB2  /  ' + (r?.pob_version ?? 'unknown')
   $('score').textContent = number(b?.combined_dps)
   $('winner').textContent = b?.candidate_label ?? 'Brak pomiaru'
-  $('time').textContent = r ? clock(r.elapsed_seconds)+' / '+clock(r.budget_seconds) : '—'
-  document.querySelector('progress').value = r?.budget_seconds ? r.elapsed_seconds/r.budget_seconds : 0
-  $('saved').textContent = r ? 'Ostatni zapis · '+new Date(r.updated_utc).toLocaleString('pl-PL') : ''
-  $('jobs').textContent = j ? ['Gotowe '+j.done,'Oczekujące '+j.queued,'W toku '+j.leased,
-    'Nieprawidłowe '+j.invalid,'Nieobsługiwane '+j.unsupported,'Błędy '+j.failed].join('   ·   ') : 'Brak zadań'
+  $('time').textContent = r ? clock(r.elapsed_seconds) + ' / ' + clock(r.budget_seconds) : '—'
+  $('opt-progress').value = r?.budget_seconds ? r.elapsed_seconds / r.budget_seconds : 0
+  $('saved').textContent = r ? 'Ostatni zapis · ' + new Date(r.updated_utc).toLocaleString('pl-PL') : ''
+  $('jobs').textContent = j ? ['Gotowe ' + j.done, 'Oczekujące ' + j.queued, 'W toku ' + j.leased,
+    'Nieprawidłowe ' + j.invalid, 'Nieobsługiwane ' + j.unsupported, 'Błędy ' + j.failed].join('   ·   ') : 'Brak zadań'
   $('session').textContent = r?.run_id ?? 'Wybierz czas i rozpocznij pierwszą sesję.'
   $('run').disabled = busy
   $('stop').disabled = !active_process || stop_requested
-  $('resume').disabled = busy || !['stopped','paused','running','failed'].includes(r?.status)
+  $('resume').disabled = busy || !['stopped', 'paused', 'running', 'failed'].includes(r?.status)
   $('report').disabled = busy || !r
   table()
 }
 
-async function refresh(action){
-  if(pending) return
-  if(action==='run' && !$('resume').disabled && !confirm('Rozpocząć nową sesję zamiast wznowienia ostatniej?')) return
+async function refresh(action) {
+  if (pending) return
+  if (action === 'run' && !$('resume').disabled && !confirm('Rozpocząć nową sesję zamiast wznowienia ostatniej?')) return
   pending = true
-  if(action) actions.forEach(id=>$(id).disabled=true)
+  if (action) actions.forEach(id => $(id).disabled = true)
   try {
-    if(action){
-      const res = await fetch('/'+action,{method:'POST',headers:{'X-Panel':'1','X-Budget':$('budget').value}})
+    if (action) {
+      const res = await fetch('/' + action, { method: 'POST', headers: { 'X-Panel': '1', 'X-Budget': $('budget').value } })
       $('message').textContent = (await res.json()).message || 'Odmowa dostępu'
     }
     const res = await fetch('/status')
-    if(!res.ok) throw Error()
+    if (!res.ok) throw Error()
     data = await res.json()
     render()
   } catch {
     $('state').textContent = 'Brak aktualnych danych'
-    actions.forEach(id=>$(id).disabled=true)
-  } finally { pending=false }
+    actions.forEach(id => $(id).disabled = true)
+  } finally {
+    pending = false
+  }
 }
-actions.forEach(id=>$(id).onclick=()=>refresh(id))
+actions.forEach(id => $(id).onclick = () => refresh(id))
+
+// ---------------- Knowledge Base Tab ----------------
+
+function populateCategoryFilter(categories) {
+  const sel = $('kb-cat-filter')
+  const prev = sel.value
+  sel.replaceChildren()
+  const allOpt = document.createElement('option')
+  allOpt.value = ''
+  allOpt.textContent = 'Wszystkie kategorie (' + (categories?.length || 0) + ')'
+  sel.appendChild(allOpt)
+  for (const c of categories || []) {
+    const opt = document.createElement('option')
+    opt.value = c.category
+    opt.textContent = c.label_pl + ' (' + number(c.count) + ')'
+    sel.appendChild(opt)
+  }
+  sel.value = prev
+}
+
+function renderKnowledgeStatus() {
+  if (!kbStatus) return
+  const tot = kbStatus.totals || {}
+  const snap = kbStatus.latest_snapshot
+  const v = snap || kbStatus.vendor_versions || {}
+
+  $('kb-import').disabled = Boolean(kbStatus.kb_busy)
+  const badge = $('kb-import-state')
+  if (kbStatus.kb_busy) {
+    badge.textContent = 'Import w toku (w tle)…'
+    badge.className = 'badge busy'
+  } else if (kbStatus.kb_exit_code && kbStatus.kb_exit_code !== 0) {
+    badge.textContent = 'Błąd importu (kod ' + kbStatus.kb_exit_code + ')'
+    badge.className = 'badge err'
+  } else if (!kbStatus.db_exists) {
+    badge.textContent = 'Brak bazy wiedzy'
+    badge.className = 'badge'
+  } else {
+    badge.textContent = 'Zsynchronizowano (' + (snap?.status || 'ok') + ')'
+    badge.className = 'badge ok'
+  }
+
+  const commitShort = (v.pob_commit || 'unknown').slice(0, 12)
+  $('kb-version').textContent = 'PoB2 ' + (v.pob_version || 'unknown') + ' (' + commitShort + ')  •  ' + (v.game_version || 'unknown')
+  const upd = snap?.finished_utc || snap?.started_utc
+  $('kb-updated').textContent = upd ? 'Ostatni import · ' + new Date(upd).toLocaleString('pl-PL') : 'Jeszcze nie zaimportowano'
+
+  $('kb-total-entities').textContent = number(tot.active_entities || 0)
+  $('kb-cat-summary').textContent = 'Kategorie z danymi: ' + (tot.categories_populated || 0) + ' / ' + (tot.categories_defined || 0) +
+    ' · FTS5: ' + (kbStatus.fts5_enabled ? 'AKTYWNE' : 'wyłączone')
+
+  $('kb-total-relations').textContent = number(tot.total_relations || 0)
+  $('kb-rel-summary').textContent = 'Bezpośrednie: ' + number(tot.direct_relations || 0) +
+    ' · Wywnioskowane: ' + number(tot.inferred_relations || 0)
+
+  const ratioPct = tot.active_entities ? (100 * (tot.complete_entities / tot.active_entities)) : 0
+  $('kb-coverage-pct').textContent = tot.active_entities ? number(ratioPct) + '%' : '—'
+  $('kb-source-meta').textContent = 'Pełna obsługa PoB2: ' + number(tot.complete_entities || 0) +
+    ' · Częściowe/legacy: ' + number(tot.partial_or_legacy_entities || 0) +
+    ' · Pliki źródeł: ' + number(kbStatus.sources_count || 0)
+
+  const mb = (kbStatus.db_size_bytes || 0) / (1024 * 1024)
+  $('kb-db-size').textContent = kbStatus.db_exists ? number(mb) + ' MB' : '0 MB'
+
+  populateCategoryFilter(kbStatus.categories)
+
+  const cbody = $('kb-cats-tbody')
+  cbody.replaceChildren()
+  for (const c of kbStatus.categories || []) {
+    const tr = cbody.insertRow()
+    tr.className = 'clickable'
+    tr.onclick = () => {
+      $('kb-cat-filter').value = c.category
+      runKnowledgeSearch()
+    }
+    tr.insertCell().textContent = c.label_pl + ' (' + c.category + ')'
+    tr.insertCell().textContent = number(c.count)
+    tr.insertCell().textContent = number(c.complete_count)
+    tr.insertCell().textContent = number(c.partial_count)
+  }
+
+  const diff = kbStatus.diff || {}
+  const dc = diff.counts_by_change_type || { added: 0, modified: 0, removed: 0 }
+  $('kb-snap-id').textContent = diff.snapshot_id || ''
+  $('kb-diff-summary').textContent = diff.snapshot_id
+    ? ('Zmiany w ostatniej migawce — dodane: ' + number(dc.added) + ' · zmienione: ' + number(dc.modified) + ' · usunięte: ' + number(dc.removed))
+    : 'Brak zapisanych migawek zmian.'
+
+  const hlist = $('kb-history-list')
+  hlist.replaceChildren()
+  for (const h of (diff.entries || []).slice(0, 15)) {
+    const li = document.createElement('li')
+    const tag = document.createElement('span')
+    tag.className = 'origin-tag ' + (h.change_type === 'added' ? 'origin-direct' : 'origin-inferred')
+    tag.textContent = h.change_type
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = 'link-btn'
+    btn.textContent = h.name + ' [' + h.category + ']'
+    btn.onclick = () => loadKnowledgeEntity(h.entity_id)
+    li.append(tag, btn)
+    hlist.appendChild(li)
+  }
+
+  const errs = kbStatus.recent_errors || []
+  if (!errs.length) {
+    $('kb-errors').textContent = '0 błędów importu w ostatniej migawce.'
+    $('kb-errors').className = 'muted'
+  } else {
+    $('kb-errors').textContent = errs.map(e => '[' + e.stage_name + '] ' + e.error_message).join(' | ')
+    $('kb-errors').className = 'loss'
+  }
+  $('kb-disclaimer').textContent = kbStatus.coverage_disclaimer || ''
+}
+
+async function runKnowledgeSearch() {
+  if (!kbStatus?.db_exists) {
+    $('kb-results-tbody').replaceChildren()
+    $('kb-search-meta').textContent = 'Zaimportuj bazę wiedzy, aby korzystać z wyszukiwarki FTS5.'
+    return
+  }
+  const q = $('kb-search').value.trim()
+  const cat = $('kb-cat-filter').value
+  const params = new URLSearchParams({ q, category: cat, limit: '35' })
+  const res = await fetch('/knowledge/search?' + params.toString())
+  if (!res.ok) return
+  const payload = await res.json()
+  $('kb-search-meta').textContent = 'Wyniki: ' + payload.count + ' · silnik: ' + payload.engine + ' · czas: ' + number(payload.elapsed_ms) + ' ms'
+
+  const tbody = $('kb-results-tbody')
+  tbody.replaceChildren()
+  for (const r of payload.results || []) {
+    const tr = tbody.insertRow()
+    tr.className = 'clickable' + (r.entity_id === selectedEntityId ? ' selected' : '')
+    tr.onclick = () => loadKnowledgeEntity(r.entity_id)
+    tr.insertCell().textContent = r.name
+    tr.insertCell().textContent = r.category
+    tr.insertCell().textContent = r.completeness_status
+  }
+  if (!selectedEntityId && payload.results?.length) {
+    loadKnowledgeEntity(payload.results[0].entity_id)
+  }
+}
+
+async function loadKnowledgeEntity(entityId) {
+  selectedEntityId = entityId
+  const res = await fetch('/knowledge/entity?id=' + encodeURIComponent(entityId))
+  if (!res.ok) return
+  const { entity, relations } = await res.json()
+
+  $('kb-det-cat').textContent = (entity.category_label_pl || entity.category).toUpperCase() + '  •  ' + entity.completeness_status.toUpperCase()
+  $('kb-det-title').textContent = entity.name
+  $('kb-det-meta').textContent = 'ID: ' + entity.entity_id + ' · Źródło: ' + entity.source_id +
+    ' · Wersja: v' + entity.version_num + ' · Hash: ' + entity.data_hash.slice(0, 14) + '…'
+  $('kb-det-summary').textContent = entity.summary || ''
+
+  const attrsBox = $('kb-det-attrs')
+  attrsBox.replaceChildren()
+  for (const a of entity.attributes || []) {
+    const chip = document.createElement('span')
+    chip.className = 'chip'
+    const val = a.num_value != null ? number(a.num_value) : a.text_value
+    chip.textContent = a.attr_key + ': ' + val + (a.unit ? ' ' + a.unit : '')
+    attrsBox.appendChild(chip)
+  }
+
+  const outRels = relations?.outgoing || []
+  const inRels = relations?.incoming || []
+  $('kb-det-rel-count').textContent = 'Wychodzące: ' + outRels.length + ' · Przychodzące: ' + inRels.length
+
+  const rlist = $('kb-det-relations')
+  rlist.replaceChildren()
+  for (const r of outRels.slice(0, 35)) {
+    const li = document.createElement('li')
+    const otag = document.createElement('span')
+    otag.className = 'origin-tag ' + (r.origin_kind === 'direct' ? 'origin-direct' : 'origin-inferred')
+    otag.textContent = r.origin_kind
+    const label = document.createElement('span')
+    label.textContent = '→ ' + r.relation_type + ': '
+    li.append(otag, label)
+    if (r.target_entity_id) {
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.className = 'link-btn'
+      btn.textContent = (r.target_name || r.target_entity_id) + ' [' + (r.target_category || '') + ']'
+      btn.onclick = () => loadKnowledgeEntity(r.target_entity_id)
+      li.appendChild(btn)
+    } else {
+      const sp = document.createElement('span')
+      sp.textContent = r.target_ref
+      li.appendChild(sp)
+    }
+    rlist.appendChild(li)
+  }
+  for (const r of inRels.slice(0, 20)) {
+    const li = document.createElement('li')
+    const otag = document.createElement('span')
+    otag.className = 'origin-tag ' + (r.origin_kind === 'direct' ? 'origin-direct' : 'origin-inferred')
+    otag.textContent = r.origin_kind
+    const label = document.createElement('span')
+    label.textContent = '← ' + r.relation_type + ' od: '
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = 'link-btn'
+    btn.textContent = r.source_name + ' [' + r.source_category + ']'
+    btn.onclick = () => loadKnowledgeEntity(r.source_entity_id)
+    li.append(otag, label, btn)
+    rlist.appendChild(li)
+  }
+
+  $('kb-det-json').textContent = JSON.stringify(
+    { normalized: entity.normalized, history: entity.history },
+    null,
+    2
+  )
+}
+
+async function triggerKnowledgeImport() {
+  $('kb-import').disabled = true
+  try {
+    const res = await fetch('/knowledge/import', { method: 'POST', headers: { 'X-Panel': '1' } })
+    const body = await res.json()
+    $('kb-message').textContent = body.message || ''
+    await refreshKnowledge(false)
+  } catch {
+    $('kb-message').textContent = 'Nie udało się uruchomić importu bazy wiedzy.'
+  }
+}
+
+async function refreshKnowledge(forceSearch) {
+  try {
+    const res = await fetch('/knowledge/status')
+    if (!res.ok) return
+    kbStatus = await res.json()
+    renderKnowledgeStatus()
+    const snapKey = (kbStatus.latest_snapshot?.snapshot_id || 'none') + ':' + (kbStatus.totals?.active_entities || 0)
+    if (forceSearch || snapKey !== lastKbSnapshotKey) {
+      lastKbSnapshotKey = snapKey
+      await runKnowledgeSearch()
+    }
+  } catch {
+    $('kb-import-state').textContent = 'Brak połączenia'
+  }
+}
+
+$('kb-import').onclick = triggerKnowledgeImport
+$('kb-cat-filter').onchange = () => runKnowledgeSearch()
+$('kb-search').oninput = () => {
+  clearTimeout(kbSearchTimer)
+  kbSearchTimer = setTimeout(runKnowledgeSearch, 220)
+}
+
 refresh()
-setInterval(()=>refresh(),3000)
+setInterval(() => {
+  refresh()
+  if (activeTab === 'kb') refreshKnowledge(false)
+}, 3000)

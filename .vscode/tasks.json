@@ -120,6 +120,36 @@
       "problemMatcher": []
     },
     {
+      "label": "ExileMind \u2022 9 E04A Knowledge Import",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "args": [
+        "-m",
+        "exilemind",
+        "knowledge",
+        "import"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "ExileMind \u2022 10 E04A Knowledge Validate",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "args": [
+        "-m",
+        "exilemind",
+        "knowledge",
+        "validate"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
       "label": "ExileMind \u2022 5 Demo cz\u0119\u015bciowe (E00)",
       "type": "process",
       "command": "${workspaceFolder}/.venv/Scripts/python.exe",

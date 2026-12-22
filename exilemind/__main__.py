@@ -9,6 +9,7 @@ from pathlib import Path
 from exilemind.adapter import EvaluationRequest, PoB2Adapter
 from exilemind.benchmark import run_benchmark
 from exilemind.doctor import format_doctor_human, run_doctor
+from exilemind.knowledge.cli import register_knowledge_cli
 from exilemind.optimizer import run_support_optimization
 from exilemind.paths import (
     LOCAL_REPORTS_DIR,
@@ -495,6 +496,8 @@ def build_parser() -> argparse.ArgumentParser:
         p_rep.add_argument("--output-dir", default=None, help="Output directory for report artifacts")
         p_rep.add_argument("--json", action="store_true", help="Emit JSON summary")
         p_rep.set_defaults(func=_cmd_report)
+
+    register_knowledge_cli(sub)
 
     return parser
 

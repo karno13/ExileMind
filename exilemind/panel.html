@@ -2,34 +2,134 @@
 <html lang="pl">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ExileMind | Laboratorium PoB2</title>
+<title>ExileMind | Laboratorium PoB2 &amp; Knowledge Base</title>
 <link rel="stylesheet" href="/panel.css">
-<header><span>◈　ExileMind</span><small id="state">ŁĄCZENIE</small></header>
+<header>
+  <span>◈　ExileMind</span>
+  <nav class="tabs" aria-label="Widoki panelu">
+    <button type="button" id="tab-opt" class="tab active">Optymalizacja</button>
+    <button type="button" id="tab-kb" class="tab">Knowledge Base</button>
+  </nav>
+  <small id="state">ŁĄCZENIE</small>
+</header>
 <main>
-<small id="version">PATH OF BUILDING 2</small>
-<h1>Optymalizacja builda</h1>
-<div class="bar">
-<div><select id="budget" aria-label="Czas nowej sesji">
-<option value="60">1 minuta</option><option value="600">10 minut</option>
-<option value="3600">1 godzina</option><option value="28800">8 godzin</option></select>
-<button class="load" id="run" disabled>▶ Nowa sesja</button>
-<button id="stop" disabled>Pauza</button>
-<button id="resume" disabled>Wznów</button></div>
-<button id="report" disabled>Zapisz raport ↗</button>
-</div>
-<p role="status" id="message"></p>
-<section>
-<article><small>NAJLEPSZY COMBINED DPS</small><h2 id="score">—</h2><div id="winner"></div></article>
-<article><small>CZAS SESJI</small><h2 id="time">—</h2><progress max="1" value="0" aria-label="Wykorzystany czas"></progress></article>
-</section>
-<div class="results">
-<div class="bar"><strong>Kolejka</strong><span id="saved"></span></div>
-<p id="jobs"></p>
-<div class="bar"><strong>Porównanie wariantów</strong><input type="search" placeholder="Szukaj w czołówce…" aria-label="Szukaj wariantu"></div>
-<div class="scroll"><table><thead><tr><th>Wariant PoB2</th><th>DPS</th><th>vs baza</th><th>Mana/s</th><th>EHP</th></tr></thead><tbody></tbody></table></div>
-<p id="empty"></p>
-</div>
-<p id="session"></p>
+  <div id="view-opt">
+    <small id="version">PATH OF BUILDING 2</small>
+    <h1>Optymalizacja builda</h1>
+    <div class="bar">
+      <div>
+        <select id="budget" aria-label="Czas nowej sesji">
+          <option value="60">1 minuta</option>
+          <option value="600">10 minut</option>
+          <option value="3600">1 godzina</option>
+          <option value="28800">8 godzin</option>
+        </select>
+        <button class="load" id="run" disabled>▶ Nowa sesja</button>
+        <button id="stop" disabled>Pauza</button>
+        <button id="resume" disabled>Wznów</button>
+      </div>
+      <button id="report" disabled>Zapisz raport ↗</button>
+    </div>
+    <p role="status" id="message"></p>
+    <section>
+      <article><small>NAJLEPSZY COMBINED DPS</small><h2 id="score">—</h2><div id="winner"></div></article>
+      <article><small>CZAS SESJI</small><h2 id="time">—</h2><progress id="opt-progress" max="1" value="0" aria-label="Wykorzystany czas"></progress></article>
+    </section>
+    <div class="results">
+      <div class="bar"><strong>Kolejka</strong><span id="saved"></span></div>
+      <p id="jobs"></p>
+      <div class="bar"><strong>Porównanie wariantów</strong><input id="opt-search" type="search" placeholder="Szukaj w czołówce…" aria-label="Szukaj wariantu"></div>
+      <div class="scroll"><table id="opt-table"><thead><tr><th>Wariant PoB2</th><th>DPS</th><th>vs baza</th><th>Mana/s</th><th>EHP</th></tr></thead><tbody id="opt-tbody"></tbody></table></div>
+      <p id="empty"></p>
+    </div>
+    <p id="session"></p>
+  </div>
+
+  <div id="view-kb" hidden>
+    <small id="kb-version">POB2 KNOWLEDGE DATABASE • E04A</small>
+    <h1>Baza wiedzy PoE 2</h1>
+    <div class="bar">
+      <div>
+        <button class="load" id="kb-import">⟳ Importuj / Odśwież z vendor/pob2</button>
+        <span id="kb-import-state" class="badge">Sprawdzanie…</span>
+      </div>
+      <span id="kb-updated" class="muted"></span>
+    </div>
+    <p role="status" id="kb-message"></p>
+
+    <section class="kb-cards">
+      <article>
+        <small>ENCJE I KATEGORIE</small>
+        <h2 id="kb-total-entities">0</h2>
+        <div id="kb-cat-summary" class="muted"></div>
+      </article>
+      <article>
+        <small>RELACJE GRAFU WIEDZY</small>
+        <h2 id="kb-total-relations">0</h2>
+        <div id="kb-rel-summary" class="muted"></div>
+      </article>
+      <article class="accent-green">
+        <small>POKRYCIE I ŹRÓDŁA POB2</small>
+        <h2 id="kb-coverage-pct">—</h2>
+        <div id="kb-source-meta" class="muted"></div>
+      </article>
+    </section>
+
+    <div class="results kb-block">
+      <div class="bar">
+        <strong>Wyszukiwarka pełnotekstowa (FTS5)</strong>
+        <div class="kb-filters">
+          <select id="kb-cat-filter" aria-label="Filtr kategorii">
+            <option value="">Wszystkie kategorie</option>
+          </select>
+          <input id="kb-search" type="search" placeholder="Szukaj (np. Fireball, Astramentis, Mind Over Matter)…" aria-label="Szukaj w bazie wiedzy">
+        </div>
+      </div>
+      <p id="kb-search-meta" class="muted"></p>
+      <div class="kb-split">
+        <div class="scroll kb-list-pane">
+          <table>
+            <thead><tr><th>Nazwa</th><th>Kategoria</th><th>Status</th></tr></thead>
+            <tbody id="kb-results-tbody"></tbody>
+          </table>
+        </div>
+        <div class="kb-detail-pane" id="kb-detail">
+          <small id="kb-det-cat">SZCZEGÓŁY ENCJI</small>
+          <h3 id="kb-det-title">Wybierz encję z listy wyników</h3>
+          <p id="kb-det-meta" class="muted"></p>
+          <p id="kb-det-summary"></p>
+          <div id="kb-det-attrs" class="chip-row"></div>
+          <div class="kb-subhead"><strong>Powiązane encje i relacje</strong><span id="kb-det-rel-count" class="muted"></span></div>
+          <ul id="kb-det-relations" class="rel-list"></ul>
+          <details>
+            <summary>Znormalizowane dane (JSON) i historia encji</summary>
+            <pre id="kb-det-json"></pre>
+          </details>
+        </div>
+      </div>
+    </div>
+
+    <div class="kb-two-col">
+      <div class="results">
+        <div class="bar"><strong>Kategorie wiedzy (kliknij, aby filtrować)</strong><span id="kb-db-size" class="muted"></span></div>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Kategoria</th><th>Rekordy</th><th>Kompletne</th><th>Częściowe</th></tr></thead>
+            <tbody id="kb-cats-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="results">
+        <div class="bar"><strong>Historia zmian i błędy importu</strong><span id="kb-snap-id" class="muted"></span></div>
+        <p id="kb-diff-summary" class="muted"></p>
+        <ul id="kb-history-list" class="rel-list"></ul>
+        <div class="kb-subhead"><strong>Błędy importu</strong></div>
+        <p id="kb-errors" class="muted">Brak błędów importu.</p>
+        <p id="kb-disclaimer" class="muted small-note"></p>
+      </div>
+    </div>
+  </div>
 </main>
 <script src="/panel.js"></script>
 </html>

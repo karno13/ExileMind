@@ -16,11 +16,13 @@ USER_REFERENCE_MD = LOCAL_DIR / "reference.md"
 GUI_INSTRUCTIONS_MD = LOCAL_DIR / "GUI_REFERENCE_INSTRUCTIONS.md"
 LOCAL_REPORTS_DIR = LOCAL_DIR / "reports"
 RESEARCH_DB_PATH = LOCAL_DIR / "research.sqlite3"
+KNOWLEDGE_DB_PATH = LOCAL_DIR / "knowledge.sqlite3"
 
 TESTS_FIXTURES_DIR = PROJECT_ROOT / "tests" / "fixtures"
 UPSTREAM_EXAMPLE_XML = TESTS_FIXTURES_DIR / "upstream_poe2_fireball.xml"
 
 LUA_BRIDGE_PATH = Path(__file__).resolve().parent / "lua" / "pob2_bridge.lua"
+LUA_KNOWLEDGE_DUMP_PATH = Path(__file__).resolve().parent / "lua" / "pob2_knowledge_dump.lua"
 
 PINNED_POB2_TAG = "v0.27.0"
 PINNED_POB2_COMMIT = "fe64d19f40608af7595d4a737441c7651aa33e2f"

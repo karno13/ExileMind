@@ -1,5 +1,11 @@
 # Stan prac | 0.1
 
+## 2026-12-22 • Przygotowanie E04A do publikacji na main
+
+Commit obejmuje bazę wiedzy PoB2, CLI, panel, testy i dokumentację. Dane lokalne pozostają poza Git.
+Sprawdzono składnię panel.js i pomoc CLI knowledge. Pełnej serii testów przy publikacji nie powtarzano.
+Następne polecenie w PowerShell → `.\.venv\Scripts\python.exe -m unittest -v`.
+
 ## 2026-12-22 • Panel lokalny E08
 
 Uruchom w PowerShell ` .\.venv\Scripts\python.exe -m exilemind.panel` lub otwórz `start_panel.cmd`.
@@ -18,8 +24,9 @@ z 46,96 do 55,58. Dane pochodzą z PoB2.
 - **E01:** Kod, testy i benchmark wykonany na Windowsie 10 (`11/11` testów `unittest -v` `OK`, `3/3` deterministyczne powtórzenia, `30/30` prób benchmarku bez błędów na przypiętym `PathOfBuilding-PoE2` `v0.27.0` / `fe64d19f40608af7595d4a737441c7651aa33e2f` z `LuaJIT 2.1.1784580905 x64` i `lua-utf8.dll`). Ręczne porównanie z GUI w `local/reference.md` pozostaje otwarte wg `local/GUI_REFERENCE_INSTRUCTIONS.md`.
 - **E02:** Ukończony na poziomie pomiarów PoB2 `v0.27.0` (`15/15` testów `unittest -v` `OK`). Zwycięzca slotu `#3`: `Fire Attunement` (`224.06 dps`, `+25.21%`), `fresh_reimport_verified=True`.
 - **E03:** Silnik nocny wdrożony i przetestowany (`20/20` testów `unittest -v` `OK` + rzeczywista próba `60 s` na `local/research.sqlite3` z żywym `status`, łagodnym `stop` w `0.61 s` przy `22.41 s`, wznowieniem `resume` do `60.17 s` i `report`). Po weryfikacji `A → B → A` (`verified`, przyspieszenie `~10×`) trwały worker ocenił **`117` unikatowych kandydatów w `60.17 s`** (`done=35`, `unsupported=24`, `invalid=58`, `failed=0`) i odkrył lepszy wariant w slocie `#2`: **`G1S2:Elemental Penetration`** (`234.76 dps`, **`+31.19%`** vs baza przy niższym koszcie many!). **Otwarte kontrole Windows do ręcznego odhaczenia przez Piotra poza sesją AI:** próba `10 min` (`600 s`) w osobnym oknie po fizycznym zamknięciu VS Code oraz docelowa sesja nocna `8 h` (`28800 s`).
+- **E04A:** Lokalna baza wiedzy PoE2/PoB2 w `local/knowledge.sqlite3` (`159.36 MB`, `WAL` + `FTS5`, migracje `v1`–`v3`, oddzielona od `local/research.sqlite3`) wdrożona i zwalidowana (`30/30` testów `unittest -v` `OK`, `8/8` kontroli `knowledge validate` `OK`). Zaimportowano **`22 780` encji w `29/29` kategoriach** (`18 658` `complete`, `4 122` `partial`/`legacy`) oraz **`116 837` relacji grafowych** (`114 392` `direct`, `2 445` `inferred`) ze `120` plików `vendor/pob2` (`v0.27.0`) w `22.39 s` (re-import idempotentny `17.50 s`, `+0 ~0 =22780 -0`; FTS5 mediana `0.831 ms`, `p95 = 1.33 ms`). Dodano 8 komend CLI `exilemind knowledge` oraz zakładkę **Knowledge Base** w panelu lokalnym z nieblokującym importem w tle.
 
-Następny krok → Opcjonalnie wykonać próbę `10 min` po zamknięciu VS Code (`.\.venv\Scripts\python.exe -m exilemind run --budget-seconds 600 --spawn-window`), albo przejść do Etapu `E04` ([PROMPTS.md](PROMPTS.md) `04`: pełny importer bazy wiedzy gemów, unikatów i pasywek z zapytaniami CLI i różnicami między migawkami).
+Następny krok → Przejść do Etapu `E04B` (uzupełnienie bazy wiedzy offline o liczbowe wagi losowania afiksów, profile bossów PoE2 oraz lokalne migawki cen CSV/JSON) lub Etapu `E05` (lokalny moduł diagnostyki zaimportowanego buildu gracza i generator hipotez synergii `baza / A / B / A+B` na grafie `local/knowledge.sqlite3`).
 
 ## Dziennik kolejnych sesji
 
@@ -100,3 +107,20 @@ Dopisz datę, etap, środowisko, polecenia, wyniki, ścieżki dowodów, otwarte 
 - **Wyniki:** Utworzono początkowy commit `280622d` (41 plików źródłowych, testów i dokumentacji) i wypchnięto gałąź `main` do `https://github.com/karno13/ExileMind` (`main -> origin/main`). Katalogi `local/`, `.venv/`, `vendor/`, `__pycache__/` oraz pliki `.env*` i `*.sqlite*` pozostały wykluczone przez `.gitignore` (brak sekretów i prywatnych eksportów w historii Git).
 - **Ograniczenia:** Świeży klon repozytorium z GitHuba wymaga lokalnego odtworzenia `.venv` (Python 3.12) oraz pobrania przypiętego `PathOfBuilding-PoE2 v0.27.0` + runtime `LuaJIT` do `vendor/pob2` przed uruchomieniem komend `exilemind` (`doctor` weryfikuje kompletność środowiska).
 - **Następne polecenie:** `git status` (lub `.\.venv\Scripts\python.exe -m exilemind doctor` przy weryfikacji środowiska).
+
+### 2026-12-22 • E04A — Knowledge Database (`local/knowledge.sqlite3`, FTS5, CLI `knowledge`, zakładka Panelu)
+- **Środowisko:** Windows 10 Pro x64 (`i5-6600` 4C/4T), `.venv` Python `3.12.10`, SQLite `3.49.1` (`WAL` + `ENABLE_FTS5`), przypięte `vendor/pob2` `v0.27.0` (`fe64d19f40608af7595d4a737441c7651aa33e2f`, `git status --porcelain` czysty). Bazy `local/research.sqlite3` i `local/demo-v1.sqlite3` pozostały nienaruszone.
+- **Zmiany w kodzie i dokumentacji:**
+  - Dodano zewnętrzny ekstraktor LuaJIT `exilemind/lua/pob2_knowledge_dump.lua` (wykonywany przez `exilemind/lua_host.py`, zero modyfikacji w `vendor/pob2`), który ewaluuje natywnie moduły `HeadlessWrapper.lua`, `ItemClass`, `PassiveTreeClass`, `ConfigOptions.lua` i `ModParser` (`ModCache`) do strumieniowych plików JSON/JSONL.
+  - Dodano pakiet `exilemind/knowledge/` (`__init__.py`, `schema.py`, `db.py`, `inventory.py`, `importers.py`, `validator.py`, `cli.py`) realizujący migracje `v1`–`v3` z weryfikacją SHA-256, indeks pełnotekstowy `entities_fts` (`FTS5` z `O(1)` indeksowaniem po `rowid` i rankingiem `BM25`), 5 modułowych etapów transakcyjnych pod `OfflineNetworkGuard`, wersjonowanie i historię zmian `entity_history`, wznawianie `--resume-snapshot` oraz rozróżnienie relacji `direct` (`confidence=1.0`) i `inferred` (`confidence<1.0`).
+  - Rozszerzono `exilemind/__main__.py` o grupę 8 komend `knowledge {inventory,import,status,validate,search,inspect,relations,diff}` z czytelnym wyjściem i flagą `--json`, oraz `.vscode/tasks.json` o zadania E04A.
+  - Rozbudowano panel lokalny (`exilemind/panel.py`, `panel.html`, `panel.js`, `panel.css`) o zakładkę **Knowledge Base** z nieblokującym importem w tle (`/knowledge/import`), podglądem 29 kategorii, wersji źródeł, błędów, pokrycia, wyszukiwarką FTS5, inspektorem encji, nawigacją po relacjach i historią zmian (przy pełnym zachowaniu zakładki **Optymalizacja** i polityki CSP `'self'`).
+  - Dodano testy `tests/test_e04a_knowledge.py` oraz dokumentację `docs/KNOWLEDGE_ARCHITECTURE.md`, `docs/KNOWLEDGE_SOURCES.md`, `docs/KNOWLEDGE_COVERAGE.md`, `docs/E04A_REPORT.md`; zaktualizowano `README.md` i `docs/ROADMAP.md`.
+- **Polecenia i wyniki:**
+  - `.\.venv\Scripts\python.exe -m exilemind knowledge import` → zaimportowano **`22 780` encji w `29/29` kategoriach** (`complete=18 658` / `81.91%`, `partial/legacy=4 122`) i **`116 837` relacji** (`direct=114 392`, `inferred=2 445`) ze `120` plików źródłowych w **`22.39 s`** (`local/knowledge.sqlite3` = `159 358 976 B` / `151.98 MiB`).
+  - Ponowny `knowledge import` w świeżym procesie LuaJIT → **`17.50 s`**, `added=0, modified=0, removed=0, unchanged=22 780` (100% idempotentności i braku duplikatów).
+  - `.\.venv\Scripts\python.exe -m exilemind knowledge validate` → `status=OK`, **`8/8` kontroli zaliczonych** (w tym benchmark FTS5: mediana `0.831 ms`, `p95 = 1.33 ms`).
+  - `node --check exilemind/panel.js` → `OK` (kod wyjścia `0`).
+  - `.\.venv\Scripts\python.exe -m unittest -v` → **`Ran 30 tests in 170.196s — OK`**.
+- **Ograniczenia:** Dane odzwierciedlają wyłącznie lokalny `PoB2 v0.27.0` (`poe2_pob_target_0_1_tree_1_0`, brak potwierdzonego numeru patcha klienta GGG, `11` pustych plików-placeholderów unikatów/modyfikatorów w upstreamie, częściowe pokrycie `SkillStatMap`/`ModParser` dla części nowych mechanik PoE2, pozostałości PoE1 w `Bosses.lua`/`Pantheons.lua`, brak cen rynkowych i liczbowych wag losowania afiksów).
+- **Następne polecenie:** `.\.venv\Scripts\python.exe -m exilemind knowledge status` (lub uruchomienie panelu z zakładką Knowledge Base: `.\.venv\Scripts\python.exe -m exilemind.panel`).

@@ -22,6 +22,8 @@ Lokalne laboratorium buildów PoE 2 | wersja 0.1 | Windows, Python 3.11+
 - **E01:** lokalny mostek `Python → LuaJIT (lua51.dll) → PathOfBuilding-PoE2` (`v0.27.0`, commit `fe64d19f40608af7595d4a737441c7651aa33e2f` w `vendor/pob2`) z komendami CLI `doctor`, `evaluate` i `benchmark`.
 - **E02:** deterministyczny słownik `Data/Gems.lua` (`1248` gemów) i porównanie legalnych zamian pojedynczego slotu supportu (`optimize-support`) z detekcją duplikatów (`gemFamily`), niespełnionych wymagań i nieobsługiwanych efektów PoB2, frontem Pareto, eksportem CSV/Markdown/XML oraz kontrolnym re-importem zwycięzcy.
 - **E03:** autonomiczny silnik nocny w `local/research.sqlite3` (`WAL`, oddzielony od bazy demo) z komendami `run`, `status`, `stop`, `resume`, `report` (`raport`), trwałym workerem LuaJIT (zweryfikowanym testem `A → B → A`), strażnikiem offline oraz blokadą uśpienia systemu Windows (`SetThreadExecutionState`).
+- **E04A:** lokalna baza wiedzy Path of Exile 2 / PoB2 w `local/knowledge.sqlite3` (`WAL` + `FTS5`, oddzielona od bazy eksperymentów): `22 780` encji w `29` kategoriach i `116 837` relacji grafowych (`direct` vs `inferred`), wersjonowanie i historia zmian (`diff`), 8 komend CLI `knowledge` oraz zakładka **Knowledge Base** w panelu lokalnym z nieblokującym importem w tle.
+- **E08:** lokalny panel sterowania na `http://127.0.0.1:8765/` z zakładkami **Optymalizacja** oraz **Knowledge Base**.
 
 Brak wywołań sieciowych i brak płatnych API podczas obliczeń.
 
@@ -84,6 +86,29 @@ Silnik nocny działa całkowicie offline (z aktywnym `OfflineNetworkGuard`), nie
 .\.venv\Scripts\python.exe -m exilemind run --budget-seconds 28800 --spawn-window
 ```
 
+## Baza wiedzy E04A (`local/knowledge.sqlite3`, PowerShell)
+
+Baza wiedzy działa w 100% lokalnie (z `OfflineNetworkGuard`), przechowuje surowe oraz znormalizowane dane z `vendor/pob2` (`v0.27.0`), indeks pełnotekstowy SQLite FTS5, graf relacji (`direct` / `inferred`) oraz historię różnic między migawkami:
+
+```powershell
+# 1. Audyt i inwentaryzacja plików źródłowych oraz kategorii w vendor/pob2
+.\.venv\Scripts\python.exe -m exilemind knowledge inventory
+.\.venv\Scripts\python.exe -m exilemind knowledge inventory --json
+
+# 2. Import / odświeżenie pełnej bazy wiedzy w local/knowledge.sqlite3 (idempotentny i wznawialny)
+.\.venv\Scripts\python.exe -m exilemind knowledge import
+
+# 3. Status kategorii, wersji źródeł, pokrycia i rozmiaru bazy + pełna walidacja integralności
+.\.venv\Scripts\python.exe -m exilemind knowledge status
+.\.venv\Scripts\python.exe -m exilemind knowledge validate
+
+# 4. Wyszukiwanie FTS5, inspekcja szczegółów encji, graf relacji oraz historia zmian (diff)
+.\.venv\Scripts\python.exe -m exilemind knowledge search "Fireball"
+.\.venv\Scripts\python.exe -m exilemind knowledge inspect "Fireball"
+.\.venv\Scripts\python.exe -m exilemind knowledge relations "Fireball"
+.\.venv\Scripts\python.exe -m exilemind knowledge diff
+```
+
 ## Komendy demo kolejki E00 (PowerShell)
 
 ```powershell
@@ -104,6 +129,7 @@ Silnik nocny działa całkowicie offline (z aktywnym `OfflineNetworkGuard`), nie
 - [Audyt początkowy](INITIAL_AUDIT.md) — niezależna analiza wykonalności, ryzyk i skalowalności.
 - [Wizja](docs/VISION.md) i [profil startowy](config/profile.json) określają cel optymalizacji.
 - [Architektura](docs/ARCHITECTURE.md) opisuje kontrakt adaptera i docelowe moduły.
+- [Architektura bazy wiedzy](docs/KNOWLEDGE_ARCHITECTURE.md), [Źródła wiedzy](docs/KNOWLEDGE_SOURCES.md), [Pokrycie danych](docs/KNOWLEDGE_COVERAGE.md) oraz [Raport E04A](docs/E04A_REPORT.md) dokumentują warstwę wiedzy `local/knowledge.sqlite3`.
 - [Roadmapa](docs/ROADMAP.md) i [Prompty](PROMPTS.md) prowadzą przez kolejne etapy (`E00`–`E08`).
 - [Protokół badań](docs/RESEARCH_PROTOCOL.md) określa rygor dowodowy.
 - [Stan prac](STATE.md) dokumentuje wyniki i otwarte punkty między sesjami.
