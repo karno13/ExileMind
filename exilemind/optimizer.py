@@ -192,6 +192,7 @@ def run_support_optimization(
     output_dir: Path = LOCAL_REPORTS_DIR,
     write_outputs: bool = True,
     minimum_legal_swaps: int = 3,
+    allow_partial_baseline: bool = False,
 ) -> dict[str, Any]:
     t_start = time.perf_counter()
     started_utc = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -232,7 +233,7 @@ def run_support_optimization(
             seed=seed,
             enforce_legality=True,
             enforce_requirements=True,
-            fail_on_unsupported=True,
+            fail_on_unsupported=not allow_partial_baseline,
             timeout_seconds=timeout_seconds,
         )
     )
@@ -331,9 +332,12 @@ def run_support_optimization(
                 seed=seed,
                 enforce_legality=True,
                 enforce_requirements=True,
-                fail_on_unsupported=True,
+                fail_on_unsupported=not allow_partial_baseline,
                 timeout_seconds=timeout_seconds,
             )
+        )
+        new_gaps = allow_partial_baseline and any(
+            mod not in base_res.unsupported_mods for mod in res.unsupported_mods
         )
         cand_metrics = _extract_metric_map(res)
         pct_map: dict[str, float | None] = {}
@@ -349,8 +353,8 @@ def run_support_optimization(
                 gem=gem_entry,
                 is_baseline=False,
                 precheck_rejected=False,
-                status=res.status,
-                rejection_reason=res.rejection_reason,
+                status="unsupported" if new_gaps else res.status,
+                rejection_reason="new_unsupported_modifier" if new_gaps else res.rejection_reason,
                 error_detail=res.error_log,
                 metrics=cand_metrics,
                 deltas_pct=pct_map,
@@ -398,7 +402,7 @@ def run_support_optimization(
             seed=seed,
             enforce_legality=True,
             enforce_requirements=True,
-            fail_on_unsupported=True,
+            fail_on_unsupported=not allow_partial_baseline,
             timeout_seconds=timeout_seconds,
         )
     )
@@ -406,6 +410,9 @@ def run_support_optimization(
     winner_dps = winner.metrics.get("CombinedDPS")
     reimport_verified = (
         reimport_res.status == "ok"
+        and (not allow_partial_baseline or all(
+            mod in base_res.unsupported_mods for mod in reimport_res.unsupported_mods
+        ))
         and reimport_dps is not None
         and winner_dps is not None
         and abs(reimport_dps - winner_dps) <= 1e-5
@@ -451,6 +458,7 @@ def run_support_optimization(
             "pricing_status": "unknown (budget unconfirmed and no local price CSV provided)",
         },
         "pob_version": base_res.pob_version,
+        "baseline_gaps": base_res.unsupported_mods,
         "pob_commit": base_res.pob_commit,
         "data_version": base_res.data_version,
         "gems_lua_sha256": catalog.source_sha256,

@@ -37,6 +37,7 @@ def analyze(store, cid, version, group, knowledge_path, engine=None):
             )
             info["knowledge"] = {
                 "counts": knowledge["mapping"]["counts"],
+                "progression": knowledge["passive_topology"]["progression_10_levels"],
                 "issues": knowledge["mapping"]["issues"],
                 "support_hypotheses": sorted({s["name"] for s in knowledge["support_candidates"]}),
                 "synergy_stat_names": knowledge["synergy_stat_names"],
@@ -78,6 +79,11 @@ def dispatch(store, data, knowledge_path):
         return store.compare_characters_or_versions(cid, cid, version, data["other"], "as_is")
     elif action == "experiment":
         compare_support(store, cid, version, data["slot"], data["candidate"])
+    elif action == "optimize":
+        from .advisor import optimize
+        cid, version, xml = store.get_version_xml(cid, version)
+        analyze(store, cid, version, data.get("group"), knowledge_path)
+        optimize(store, cid, version, xml, store.get_latest_measurement(cid, version, "as_is"))
     elif action == "analyze":
         analyze(store, cid, version, data.get("group"), knowledge_path)
     elif action != "list":
@@ -96,6 +102,11 @@ def dispatch(store, data, knowledge_path):
                         choice=skills["main_skill_ambiguity"],
                         resolved=skills["resolved_main_socket_group"],
                         measurement=store.get_latest_measurement(cid, version, "as_is"))
+        rec = character["latest_recommendations"]
+        if rec and rec["rankings"].get("kind") == "automatic" and response["measurement"]:
+            from .advisor import matching_paths
+            main = response["measurement"]["intelligence"]["skills"]["main_skill"]
+            rec["rankings"]["paths"] = matching_paths(rec["rankings"]["paths"], main["skill_types"])
     return response
 
 

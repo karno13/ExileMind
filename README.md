@@ -4,6 +4,10 @@
 
 W zakładce [My Characters](docs/E05A.md) wybierz XML lub wklej kod PoB2 albo publiczny link do buildu. Kliknij **Importuj postać** lub **Dodaj wersję do wybranej**. Obsługiwane formaty to `https://pobb.in/ID`, `https://poe.ninja/poe2/pob/ID` i `https://poe2db.tw/pob/ID`. Wklej adres bez parametrów. Import linku wymaga internetu. Po wklejeniu adresu profilu poe.ninja otwórz go z panelu. Jeśli postać ma eksport Path of Building, zastąp adres kodem PoB2. Zapisana wersja działa lokalnie i nie aktualizuje się automatycznie.
 
+Po imporcie wybierz wersję i główną grupę, następnie **Zoptymalizuj moją postać**. Panel przez kilka minut wykonuje lokalne pomiary na kopii. Sprawdza do czterech kandydatów z bazy wiedzy dla każdego z maksymalnie pięciu aktywnych supportów. Ranking pojedynczych zamian uwzględnia Combined DPS. Kolumny many i efektywnego zdrowia pokazują skutki uboczne. Cena, dostępność gemów i preferencje budżetu nie są sprawdzane. Oryginał pozostaje bez zmian.
+
+PoB2 ponownie importuje najlepszy wariant każdego slotu, w tym bazę, jeśli wygrała. Tryb automatyczny dopuszcza pominięte efekty obecne w bazie i odrzuca nowe braki. Sprawdź listę pominiętych efektów przed zmianą w grze. Podpowiedzi sprzętu i alternatywne ścieżki do 10 punktów nie mają zmierzonego zysku. Nowa analiza oznacza poprzedni ranking jako nieaktualny.
+
 Otwórz `start_panel.cmd` lub uruchom w PowerShell z katalogu projektu
 
 ```powershell

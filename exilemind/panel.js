@@ -44,6 +44,62 @@ function characterDetails(title, value) {
   return block
 }
 
+function showOptimization(rec, measurement) {
+  const r = rec.rankings
+  const root = char('report')
+  function line(text, tag = 'p') {
+    const el = document.createElement(tag)
+    el.textContent = text
+    root.append(el)
+  }
+  const pct = n => n == null ? 'brak danych' : (n > 0 ? '+' : '') + number(n) + '%'
+  line('Optymalizacja · ' + r.skill + ' · grupa ' + r.group + ' · v' + rec.version_num, 'h3')
+  if (r.measurement_id !== measurement.measurement_id) {
+    line('Od tego porównania wykonano nowy pomiar. Uruchom optymalizację ponownie.')
+    return
+  }
+  if (r.gaps.length) {
+    line('Wynik częściowy. PoB2 pomija część efektów, co może zmienić kolejność wariantów.', 'strong')
+    characterDetails('Pominięte efekty (' + r.gaps.length + ')', r.gaps)
+  }
+  const best = rec.recommendations[0]
+  if (best) {
+    line('Do sprawdzenia w grze · ' + best.old + ' → ' + best.candidate + ' · ' +
+      number(best.dps) + ' DPS (' + pct(best.gain) + ')', 'h3')
+    line('PoB2 powtórzył wynik po ponownym imporcie. Sprawdź dostępność gema i warunki jego działania.')
+  } else if (!r.supports) line('Ta grupa nie ma aktywnych supportów do wymiany.')
+  else if (!r.candidates.length) line('Brak kandydatów. Sprawdź import lokalnej bazy wiedzy i wybraną grupę.')
+  else line(r.tested ? 'Wśród zmierzonych zamian brak potwierdzonego wzrostu DPS.' :
+    'Nie udało się potwierdzić żadnej zamiany. Sprawdź szczegóły prób.')
+  line('Diagnoza obecnej wersji', 'h3')
+  for (const item of r.diagnosis) line(item)
+  line('Pojedyncze zamiany · ' + r.tested + ' pomiarów · ' + r.rejected.length +
+    ' odrzuconych · ' + r.failed.length + ' grup prób z błędem', 'h3')
+  if (r.tested) {
+    line('Każdy wiersz porównuje jedną zmianę z oryginałem. Nie sumuj zysków. Ranking według Combined DPS pomija ceny.')
+    const table = document.createElement('table')
+    function row(values) {
+      const tr = table.insertRow()
+      for (const v of values) tr.insertCell().textContent = v
+    }
+    row(['Zamiana', 'DPS', 'Zmiana DPS', 'Mana/s', 'Efektywne zdrowie'])
+    for (const v of r.ranking)
+      row([v.old + ' → ' + v.candidate, number(v.dps), pct(v.gain), pct(v.mana), pct(v.ehp)])
+    const wrap = document.createElement('div')
+    wrap.className = 'swap-results'
+    wrap.append(table)
+    root.append(wrap)
+  }
+  line('Plan rozwoju · do 10 punktów pasywnych', 'h3')
+  line('Sprzęt i drzewko to wskazówki bez pomiaru zmian w PoB2. Ścieżki są alternatywne.')
+  if (!r.paths.length) line('Brak dopasowanych ścieżek w lokalnej bazie.')
+  for (const p of r.paths.slice(0, 3)) {
+    line(p.name + ' · ' + p.point_cost + ' pkt · ' + p.stats.join(' · '))
+    line('Kolejne węzły · ' + p.path_node_ids.join(' → '))
+  }
+  characterDetails('Szczegóły prób i odrzucenia', r)
+}
+
 function showCharacter({rows, character: c, version, choice, resolved, measurement: m}) {
   currentCharacter = c
   char('detail').hidden = !c
@@ -55,7 +111,8 @@ function showCharacter({rows, character: c, version, choice, resolved, measureme
     char('hypotheses').replaceChildren(...(m.intelligence.knowledge?.support_hypotheses || []).map(s => new Option(s, s)))
     char('swap').hidden = !supports.length
     const rec = c.latest_recommendations
-    if (rec) characterDetails('Ostatni wynik wymiany · Combined DPS', rec).open = true
+    if (rec?.rankings?.kind === 'automatic') showOptimization(rec, m)
+    else if (rec) characterDetails('Ostatni wynik wymiany · Combined DPS', rec).open = true
   }
   char('version').disabled = !c
   if (!c) return
@@ -73,7 +130,7 @@ function showCharacter({rows, character: c, version, choice, resolved, measureme
   char('prefs').value = JSON.stringify(c.preferences, null, 2)
   char('group').replaceChildren(new Option(choice.is_ambiguous ? 'Wybierz główną grupę' : 'Automatycznie · #' + resolved, ''),
     ...choice.candidates.map(g => new Option('#' + g.group_index + ' ' + g.primary_gem + ' ' + g.label, g.group_index)))
-  char('group').value = c.preferences.main_socket_group_override ?? ''
+  char('group').value = c.preferences.main_socket_group_override ?? m?.intelligence.selected_group ?? ''
   characterDetails('Historia wersji, eksperymenty i dane postaci', c)
   if (!m) return
   const heading = document.createElement('h3')
@@ -117,7 +174,9 @@ async function characterAction(action) {
       payload.name = char('name').value
     }
     char('controls').disabled = true
-    char('status').textContent = action === 'analyze' ? 'Trwa pomiar PoB2…' : 'Przetwarzanie…'
+    char('status').textContent = action === 'optimize'
+      ? 'PoB2 mierzy bazę i porównuje supporty na kopii postaci. Może to potrwać kilka minut…'
+      : action === 'analyze' ? 'Trwa pomiar PoB2…' : 'Przetwarzanie…'
     const response = await fetch('/characters', {method:'POST', headers:{'X-Panel':'1','Content-Type':'application/json'},
       body:JSON.stringify(payload)})
     const result = await response.json()
@@ -134,6 +193,7 @@ async function characterAction(action) {
       block.open = true
     } else {
       showCharacter(result)
+      if (action === 'optimize') char('report').scrollIntoView({block: 'start'})
       if (payload.source) {
         fileXML = undefined
         char('file').value = char('source').value = char('name').value = ''

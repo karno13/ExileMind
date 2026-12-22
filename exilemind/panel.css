@@ -6,6 +6,8 @@
 #view-characters details{margin:14px 0}
 #view-characters summary{cursor:pointer;color:#edc382}
 #view-characters select{max-width:100%}
+.swap-results{overflow-x:auto}
+#view-characters button[data-char="optimize"]{background:#edc382;color:#151620;font-weight:700}
 body{background:radial-gradient(ellipse at 70% 0,#232638,transparent 58%),#101117;color:#f5eee2;font:16px/1.5 system-ui;margin:auto;width:min(1180px,94%);min-height:100vh;color-scheme:dark}
 header,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 header{padding:24px 0;border-bottom:1px solid #393941;font:24px Georgia}

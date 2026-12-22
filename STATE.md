@@ -1,5 +1,11 @@
 # Stan prac | 0.1
 
+## 2026-12-22 • Automatyczne porównania w My Characters
+
+Przycisk „Zoptymalizuj moją postać” uruchamia pomiar, maksymalnie 5 × 4 pojedyncze zamiany, ponowny import zwycięzców i zapis raportu dla wersji i grupy. Ranking DPS pokazuje także zmiany many/s i TotalEHP. Kontrole legalności i wymagań pozostają aktywne. Tryb automatyczny oznacza braki bazy jako wynik częściowy i odrzuca nowe braki. Sprzęt i ścieżki do 10 punktów to hipotezy. Brak optymalizacji cen, kombinacji i bezpośredniego pomiaru zmian drzewka.
+
+Lokalny test Ice Shot dał 12 pomiarów, najlepsza zamiana Ice Bite I → Cold Attunement 1489,9 → 1689,7 Combined DPS (+13,41%). Wynik częściowy, m.in. nieobsługiwany efekt Ice Bite I. Przeszło 19 testów (advisor, build_links, e02_support_opt, e05a, panel), node --check oraz próba renderowania zapisanego raportu w Node z atrapą DOM. Następny krok to restart przez `.\\start_panel.cmd` i odczyt raportu w My Characters.
+
 ## 2026-12-22 • Profil poe.ninja
 
 Panel rozpoznaje adres profilu i pokazuje odnośnik oraz instrukcję importu kodu PoB2 lub XML. Pobranie profilu wymagało weryfikacji Cloudflare. Automatyczny import profilu pozostaje niedostępny. Przeszło 12 testów importu i panelu oraz kontrola składni JS. Następny krok to uruchomienie `.\start_panel.cmd` i wklejenie kodu PoB2.
